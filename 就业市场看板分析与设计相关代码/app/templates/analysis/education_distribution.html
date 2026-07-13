@@ -1,0 +1,562 @@
+{% extends "base.html" %}
+
+{% block title %}学历分布 - 就业市场分析看板{% endblock %}
+
+{% block page_title %}学历分布{% endblock %}
+
+{% block content %}
+<style>
+    .education-container {
+        background: rgba(20, 20, 50, 0.95);
+        border-radius: 15px;
+        padding: 30px;
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        min-height: calc(100vh - 150px);
+    }
+    
+    .section-title {
+        color: #00d4ff;
+        font-size: 1.3rem;
+        font-weight: bold;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid rgba(0, 212, 255, 0.3);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .section-title i {
+        color: #7b2ff7;
+    }
+    
+    .charts-wrapper {
+        display: flex;
+        gap: 20px;
+    }
+    
+    .chart-panel {
+        flex: 1;
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 12px;
+        padding: 20px;
+        border: 1px solid rgba(0, 212, 255, 0.15);
+    }
+    
+    .chart-title {
+        color: #fff;
+        font-size: 1.1rem;
+        font-weight: bold;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .chart-title i {
+        color: #00d4ff;
+    }
+    
+    .filter-section {
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 12px;
+        padding: 15px 20px;
+        margin-bottom: 20px;
+        border: 1px solid rgba(0, 212, 255, 0.15);
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+    
+    .filter-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .filter-label {
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 0.95rem;
+        white-space: nowrap;
+    }
+    
+    .filter-select {
+        padding: 8px 15px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 6px;
+        color: white;
+        font-size: 0.9rem;
+        min-width: 120px;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    
+    .filter-select:focus {
+        outline: none;
+        border-color: #00d4ff;
+        background: rgba(255, 255, 255, 0.15);
+    }
+    
+    .filter-select option {
+        background: #1a1a3e;
+        color: white;
+    }
+    
+    .chart-container {
+        width: 100%;
+        height: 400px;
+    }
+    
+    .loading {
+        text-align: center;
+        padding: 60px;
+        color: #00d4ff;
+    }
+    
+    .loading i {
+        font-size: 2rem;
+    }
+    
+    .no-data {
+        text-align: center;
+        padding: 60px;
+        color: rgba(255, 255, 255, 0.5);
+    }
+    
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 15px;
+        flex-wrap: wrap;
+    }
+    
+    .legend-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+    }
+    
+    .legend-text {
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 0.85rem;
+    }
+    
+    .analysis-section {
+        margin-top: 25px;
+        background: rgba(255, 255, 255, 0.02);
+        border-radius: 12px;
+        padding: 20px 25px;
+        border: 1px solid rgba(0, 212, 255, 0.15);
+    }
+    
+    .analysis-title {
+        color: #00d4ff;
+        font-size: 1rem;
+        font-weight: bold;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .analysis-title i {
+        color: #7b2ff7;
+    }
+    
+    .analysis-content {
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 0.9rem;
+        line-height: 1.8;
+        text-align: justify;
+    }
+    
+    .analysis-content p {
+        margin-bottom: 10px;
+    }
+    
+    .analysis-highlight {
+        color: #00d4ff;
+        font-weight: 500;
+    }
+</style>
+
+<div class="education-container">
+    <h2 class="section-title">
+        <i class="fas fa-user-graduate"></i>
+        学历分布分析
+    </h2>
+    
+    <div class="filter-section">
+        <div class="filter-group">
+            <span class="filter-label">学历筛选：</span>
+            <select class="filter-select" id="educationSelect">
+                <option value="">不限</option>
+                {% for edu in edu_data.all_education %}
+                <option value="{{ edu }}">{{ edu }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <span style="color: rgba(255,255,255,0.5); font-size: 0.85rem;">* 学历筛选仅影响左侧图表</span>
+    </div>
+    
+    <div class="charts-wrapper">
+        <!-- 左侧：工作年限薪资涨幅 -->
+        <div class="chart-panel">
+            <div class="chart-title">
+                <i class="fas fa-chart-bar"></i>
+                工作年限薪资涨幅
+            </div>
+            <div class="chart-container" id="leftChart">
+                <div class="loading">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <p style="margin-top: 15px;">正在加载数据...</p>
+                </div>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot" style="background: #00d4ff;"></span>
+                <span class="legend-text">招聘数量</span>
+                <span class="legend-dot" style="background: #ff6b6b; margin-left: 15px;"></span>
+                <span class="legend-text">平均月薪(元)</span>
+            </div>
+        </div>
+        
+        <!-- 右侧：学历要求占比 -->
+        <div class="chart-panel">
+            <div class="chart-title">
+                <i class="fas fa-percentage"></i>
+                学历要求占比
+            </div>
+            <div class="chart-container" id="rightChart">
+                <div class="loading">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <p style="margin-top: 15px;">正在加载数据...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 数据分析结论 -->
+    <div class="analysis-section">
+        <div class="analysis-title">
+            <i class="fas fa-chart-line"></i>
+            数据分析结论
+        </div>
+        <div class="analysis-content">
+            <p>从上述图表数据可以得出以下结论：</p>
+            <p><span class="analysis-highlight">一、薪资与工作经验呈正相关关系</span>：从左图"工作年限薪资涨幅"可以看出，无论是应届生还是在职人员，<strong>月薪水平基本随着工作年限的增长而稳步提升</strong>。其中，3-5年工作经验的求职者往往能够获得较为可观的薪资水平，而5-10年及以上的资深从业者则普遍处于薪资金字塔的顶端。</p>
+            <p><span class="analysis-highlight">二、学历要求呈"橄榄型"分布</span>：右图"学历要求占比"显示，市场对学历的需求并非越高越好。本科学历占据主导地位，反映出绝大多数企业在招聘时更看重应聘者的<span class="analysis-highlight">实践能力与岗位匹配度</span>，而非单纯的学历高低。硕士及以上学历的岗位需求相对较少，这可能与高端岗位数量有限有关。</p>
+            <p><span class="analysis-highlight">三、经验与学历的互补效应</span>：对于求职者而言，<strong>工作经验的积累能够在一定程度上弥补学历的不足</strong>，而高学历者在同等经验条件下往往具有更高的起薪点。因此，建议求职者在提升专业技能的同时，注重学历层次的提升与实践经验的积累，以获得更具竞争力的薪资待遇。</p>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script>
+    let leftChart = null;
+    let rightChart = null;
+    
+    function loadData() {
+        const education = document.getElementById('educationSelect').value;
+        
+        const params = new URLSearchParams();
+        if (education) params.append('education', education);
+        
+        const url = '/analysis/api/education_distribution' + (params.toString() ? '?' + params.toString() : '');
+        
+        // 重置加载状态
+        document.getElementById('leftChart').innerHTML = `
+            <div class="loading">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p style="margin-top: 15px;">正在加载数据...</p>
+            </div>
+        `;
+        document.getElementById('rightChart').innerHTML = `
+            <div class="loading">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p style="margin-top: 15px;">正在加载数据...</p>
+            </div>
+        `;
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    renderLeftChart(result.experience_salary_data);
+                    renderRightChart(result.education_ratio_data);
+                }
+            })
+            .catch(error => {
+                console.error('获取数据失败:', error);
+                document.getElementById('leftChart').innerHTML = '<div class="no-data">加载失败</div>';
+                document.getElementById('rightChart').innerHTML = '<div class="no-data">加载失败</div>';
+            });
+    }
+    
+    function renderLeftChart(data) {
+        const container = document.getElementById('leftChart');
+        container.innerHTML = '';
+        
+        const chartDiv = document.createElement('div');
+        chartDiv.style.width = '100%';
+        chartDiv.style.height = '400px';
+        container.appendChild(chartDiv);
+        
+        leftChart = echarts.init(chartDiv);
+        
+        const experiences = data.map(item => item.experience);
+        const counts = data.map(item => item.count);
+        const salaries = data.map(item => item.avg_salary);
+        
+        const option = {
+            tooltip: {
+                trigger: 'axis',
+                backgroundColor: 'rgba(0, 20, 40, 0.95)',
+                borderColor: '#00d4ff',
+                borderWidth: 1,
+                textStyle: { color: '#fff' },
+                axisPointer: {
+                    type: 'cross'
+                },
+                formatter: function(params) {
+                    let html = `<div style="font-size:14px;font-weight:bold;color:#00d4ff;margin-bottom:8px;">${params[0].name}</div>`;
+                    params.forEach(param => {
+                        if (param.seriesName === '招聘数量') {
+                            html += `<div style="color:#00d4ff;">招聘数量：<span style="font-weight:bold;font-size:16px;">${param.value}</span> 个</div>`;
+                        } else {
+                            html += `<div style="color:#ff6b6b;">平均月薪：<span style="font-weight:bold;font-size:16px;">${param.value}</span> 元</div>`;
+                        }
+                    });
+                    return html;
+                }
+            },
+            legend: {
+                show: false
+            },
+            grid: {
+                left: '3%',
+                right: '8%',
+                bottom: '3%',
+                top: '5%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: experiences,
+                axisLabel: {
+                    color: 'rgba(255,255,255,0.7)',
+                    fontSize: 11,
+                    rotate: 30
+                },
+                axisLine: {
+                    lineStyle: { color: 'rgba(0, 212, 255, 0.3)' }
+                }
+            },
+            yAxis: [
+                {
+                    type: 'value',
+                    name: '招聘数量',
+                    nameTextStyle: {
+                        color: 'rgba(255,255,255,0.7)',
+                        fontSize: 11
+                    },
+                    axisLabel: {
+                        color: 'rgba(255,255,255,0.7)',
+                        formatter: '{value}'
+                    },
+                    axisLine: {
+                        lineStyle: { color: 'rgba(0, 212, 255, 0.3)' }
+                    },
+                    splitLine: {
+                        lineStyle: { color: 'rgba(255,255,255,0.1)' }
+                    }
+                },
+                {
+                    type: 'value',
+                    name: '平均月薪',
+                    nameTextStyle: {
+                        color: 'rgba(255,255,255,0.7)',
+                        fontSize: 11
+                    },
+                    axisLabel: {
+                        color: 'rgba(255,255,255,0.7)',
+                        formatter: '{value}'
+                    },
+                    axisLine: {
+                        lineStyle: { color: 'rgba(255, 107, 107, 0.3)' }
+                    },
+                    splitLine: {
+                        show: false
+                    }
+                }
+            ],
+            series: [
+                {
+                    name: '招聘数量',
+                    type: 'bar',
+                    data: counts,
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: '#00d4ff' },
+                            { offset: 1, color: 'rgba(0, 212, 255, 0.3)' }
+                        ]),
+                        borderRadius: [4, 4, 0, 0]
+                    },
+                    barWidth: '35%'
+                },
+                {
+                    name: '平均月薪',
+                    type: 'bar',
+                    yAxisIndex: 1,
+                    data: salaries,
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: '#ff6b6b' },
+                            { offset: 1, color: 'rgba(255, 107, 107, 0.3)' }
+                        ]),
+                        borderRadius: [4, 4, 0, 0]
+                    },
+                    barWidth: '35%',
+                    label: {
+                        show: true,
+                        position: 'top',
+                        color: '#ff6b6b',
+                        fontSize: 10,
+                        formatter: '{c}元'
+                    }
+                }
+            ]
+        };
+        
+        leftChart.setOption(option);
+        
+        window.addEventListener('resize', function() {
+            if (leftChart) leftChart.resize();
+        });
+    }
+    
+    function renderRightChart(data) {
+        const container = document.getElementById('rightChart');
+        container.innerHTML = '';
+        
+        const chartDiv = document.createElement('div');
+        chartDiv.style.width = '100%';
+        chartDiv.style.height = '400px';
+        container.appendChild(chartDiv);
+        
+        rightChart = echarts.init(chartDiv);
+        
+        // 横向柱状图数据需要反转
+        const educations = data.map(item => item.education).reverse();
+        const counts = data.map(item => ({ value: item.count, percent: item.percent || 0 })).reverse();
+        
+        const option = {
+            tooltip: {
+                trigger: 'axis',
+                backgroundColor: 'rgba(0, 20, 40, 0.95)',
+                borderColor: '#00d4ff',
+                borderWidth: 1,
+                textStyle: { color: '#fff' },
+                axisPointer: {
+                    type: 'shadow'
+                },
+                formatter: function(params) {
+                    const item = params[0];
+                    const percent = item.data.percent || 0;
+                    return `
+                        <div style="font-size:14px;font-weight:bold;color:#00d4ff;">${item.name}</div>
+                        <div style="color:#7b2ff7;margin-top:5px;">
+                            岗位数量：<span style="font-weight:bold;font-size:16px;">${item.value}</span> 个 (占比 ${percent}%)
+                        </div>
+                    `;
+                }
+            },
+            legend: {
+                show: false
+            },
+            grid: {
+                left: '3%',
+                right: '15%',
+                bottom: '3%',
+                top: '3%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'value',
+                name: '招聘数量',
+                nameTextStyle: {
+                    color: 'rgba(255,255,255,0.7)',
+                    fontSize: 11
+                },
+                axisLabel: {
+                    color: 'rgba(255,255,255,0.7)',
+                    fontSize: 11
+                },
+                axisLine: {
+                    lineStyle: { color: 'rgba(0, 212, 255, 0.3)' }
+                },
+                splitLine: {
+                    lineStyle: { color: 'rgba(255,255,255,0.1)' }
+                }
+            },
+            yAxis: {
+                type: 'category',
+                data: educations,
+                name: '学历要求',
+                nameTextStyle: {
+                    color: 'rgba(255,255,255,0.7)',
+                    fontSize: 11
+                },
+                axisLabel: {
+                    color: 'rgba(255,255,255,0.7)',
+                    fontSize: 11
+                },
+                axisLine: {
+                    lineStyle: { color: 'rgba(0, 212, 255, 0.3)' }
+                }
+            },
+            series: [
+                {
+                    name: '招聘数量',
+                    type: 'bar',
+                    data: counts,
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                            { offset: 0, color: '#7b2ff7' },
+                            { offset: 1, color: '#00d4ff' }
+                        ]),
+                        borderRadius: [0, 4, 4, 0]
+                    },
+                    barWidth: '60%',
+                    label: {
+                        show: true,
+                        position: 'right',
+                        color: '#fff',
+                        fontSize: 11,
+                        formatter: '{c}'
+                    }
+                }
+            ]
+        };
+        
+        rightChart.setOption(option);
+        
+        window.addEventListener('resize', function() {
+            if (rightChart) rightChart.resize();
+        });
+    }
+    
+    // 学历筛选变化时重新加载数据
+    document.getElementById('educationSelect').addEventListener('change', function() {
+        loadData();
+    });
+    
+    // 页面加载时自动加载数据
+    document.addEventListener('DOMContentLoaded', function() {
+        loadData();
+    });
+</script>
+{% endblock %}

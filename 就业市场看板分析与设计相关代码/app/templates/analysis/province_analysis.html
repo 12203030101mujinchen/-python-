@@ -1,0 +1,794 @@
+{% extends "base.html" %}
+
+{% block title %}热门省份分析 - 就业市场分析看板{% endblock %}
+
+{% block page_title %}热门省份分析{% endblock %}
+
+{% block content %}
+<style>
+    .province-container {
+        background: rgba(20, 20, 50, 0.95);
+        border-radius: 15px;
+        padding: 30px;
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        min-height: calc(100vh - 150px);
+    }
+    
+    .section-title {
+        color: #00d4ff;
+        font-size: 1.3rem;
+        font-weight: bold;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid rgba(0, 212, 255, 0.3);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .section-title i {
+        color: #7b2ff7;
+    }
+    
+    .search-section {
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 25px;
+        border: 1px solid rgba(0, 212, 255, 0.15);
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+    
+    .search-label {
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 1rem;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+    
+    .search-input {
+        flex: 1;
+        min-width: 200px;
+        padding: 12px 20px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 8px;
+        color: white;
+        font-size: 1rem;
+        transition: all 0.3s;
+    }
+    
+    .search-input:focus {
+        outline: none;
+        border-color: #00d4ff;
+        background: rgba(255, 255, 255, 0.15);
+    }
+    
+    .search-input::placeholder {
+        color: rgba(255, 255, 255, 0.5);
+    }
+    
+    .btn-search {
+        padding: 12px 30px;
+        background: linear-gradient(135deg, #00d4ff 0%, #7b2ff7 100%);
+        border: none;
+        border-radius: 8px;
+        color: white;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .btn-search:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+    }
+    
+    .chart-card {
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 12px;
+        padding: 20px;
+        border: 1px solid rgba(0, 212, 255, 0.15);
+        height: 100%;
+    }
+    
+    .chart-title {
+        color: #fff;
+        font-size: 1.1rem;
+        font-weight: bold;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .chart-title i {
+        color: #00d4ff;
+    }
+    
+    .chart-container {
+        height: 280px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .chart-container-large {
+        height: 350px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .loading, .no-data {
+        color: rgba(255, 255, 255, 0.5);
+        text-align: center;
+        padding: 50px;
+    }
+    
+    .city-name {
+        color: #00d4ff;
+        font-weight: bold;
+    }
+    
+    .hint-text {
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 0.85rem;
+        margin-top: 10px;
+        text-align: center;
+    }
+    
+    .province-select {
+        flex: 1;
+        min-width: 250px;
+        padding: 12px 20px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 8px;
+        color: white;
+        font-size: 1rem;
+        transition: all 0.3s;
+        cursor: pointer;
+    }
+    
+    .province-select:focus {
+        outline: none;
+        border-color: #00d4ff;
+        background: rgba(255, 255, 255, 0.15);
+    }
+    
+    .province-select option {
+        background: #1a1a3e;
+        color: white;
+        padding: 10px;
+    }
+    
+    .analysis-section {
+        margin-top: 25px;
+        background: rgba(255, 255, 255, 0.02);
+        border-radius: 12px;
+        padding: 20px 25px;
+        border: 1px solid rgba(0, 212, 255, 0.15);
+    }
+    
+    .analysis-title {
+        color: #00d4ff;
+        font-size: 1rem;
+        font-weight: bold;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .analysis-title i {
+        color: #7b2ff7;
+    }
+    
+    .analysis-content {
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 0.9rem;
+        line-height: 1.8;
+        text-align: justify;
+    }
+    
+    .analysis-content p {
+        margin-bottom: 10px;
+    }
+    
+    .analysis-highlight {
+        color: #00d4ff;
+        font-weight: 500;
+    }
+</style>
+
+<div class="province-container">
+    <div class="section-title">
+        <i class="fas fa-map-marked-alt"></i>
+        热门省份/城市分析
+    </div>
+    
+    <!-- 搜索区域 -->
+    <div class="search-section">
+        <span class="search-label"><i class="fas fa-map-marker-alt me-2"></i>选择省份：</span>
+        <select class="province-select" id="provinceSelect">
+            <option value="">-- 请选择省份 --</option>
+        </select>
+        <button class="btn-search" onclick="searchProvince()">
+            <i class="fas fa-search"></i>
+            <span>分析</span>
+        </button>
+    </div>
+    
+    <!-- 上方图表区域 -->
+    <div class="row g-4 mb-4">
+        <!-- 左上：薪资分布折线图 -->
+        <div class="col-md-6">
+            <div class="chart-card">
+                <div class="chart-title">
+                    <i class="fas fa-chart-line"></i>
+                    <span id="salaryDistTitle"><span class="city-name">北京</span> 招聘薪资分布</span>
+                </div>
+                <div class="chart-container" id="salaryDistChart">
+                    <div class="loading">请先选择城市进行分析</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 右上：公司规模环形图 -->
+        <div class="col-md-6">
+            <div class="chart-card">
+                <div class="chart-title">
+                    <i class="fas fa-building"></i>
+                    <span id="companyScaleTitle"><span class="city-name">北京</span> 公司规模分布</span>
+                </div>
+                <div class="chart-container" id="companyScaleChart">
+                    <div class="loading">请先选择城市进行分析</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 下方图表区域 -->
+    <div class="row g-4">
+        <!-- 左下：学历要求漏斗图 -->
+        <div class="col-md-6">
+            <div class="chart-card">
+                <div class="chart-title">
+                    <i class="fas fa-filter"></i>
+                    <span id="educationFunnelTitle"><span class="city-name">北京</span> 学历要求分布</span>
+                </div>
+                <div class="chart-container" id="educationFunnelChart">
+                    <div class="loading">请先选择城市进行分析</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 右下：就业薪资分布 -->
+        <div class="col-md-6">
+            <div class="chart-card">
+                <div class="chart-title">
+                    <i class="fas fa-users"></i>
+                    <span id="employmentSalaryTitle"><span class="city-name">北京</span> 就业薪资分布</span>
+                </div>
+                <div class="chart-container" id="employmentSalaryChart">
+                    <div class="loading">正在加载就业数据...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 数据分析结论 -->
+    <div class="analysis-section">
+        <div class="analysis-title">
+            <i class="fas fa-chart-line"></i>
+            数据分析结论
+        </div>
+        <div class="analysis-content">
+            <p>基于上述可视化图表，本报告从省份维度对就业市场的区域分布特征进行分析，得出以下主要结论：</p>
+            <p><span class="analysis-highlight">一、大城市具备显著的薪资优势</span>：从各省份招聘薪资分布来看，<strong>一线城市及新一线城市的薪资水平普遍较高</strong>。这一现象与大城市经济发展水平、产业结构升级以及人才竞争激烈程度密切相关。高薪资既是对高生活成本的补偿，也是市场对高素质人才价值的认可。</p>
+            <p><span class="analysis-highlight">二、大公司更青睐大城市布局</span>：从公司规模分布来看，<strong>大型企业倾向于在省会城市及经济发达城市设立总部或分支机构</strong>。这主要是因为大城市拥有更完善的产业链配套、更高质量的公共服务以及更丰富的人才储备，能够有效降低企业的运营成本与招聘成本。</p>
+            <p><span class="analysis-highlight">三、就业机会向大城市高度集中</span>：从就业人数分布来看，<strong>热门省份及核心城市的就业吸纳能力明显更强</strong>。这一现象反映出当前人才流动的"马太效应"——大城市凭借资源优势持续吸引人才流入，而人才集聚又进一步强化了其经济中心地位，形成了良性循环。</p>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script>
+    let salaryDistChart = null;
+    let companyScaleChart = null;
+    let educationFunnelChart = null;
+    let employmentSalaryChart = null;
+    
+    // 初始化页面
+    document.addEventListener('DOMContentLoaded', function() {
+        // 获取所有省份列表
+        fetchAllProvinces();
+        // 加载就业薪资分布（不需要选择省份）
+        loadEmploymentSalaryData();
+    });
+    
+    // 获取所有省份列表
+    function fetchAllProvinces() {
+        fetch('/analysis/api/all_provinces')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const select = document.getElementById('provinceSelect');
+                    data.provinces.forEach(province => {
+                        const option = document.createElement('option');
+                        option.value = province;
+                        option.textContent = province;
+                        select.appendChild(option);
+                    });
+                    
+                    // 默认选择第一个省份
+                    if (data.provinces.length > 0) {
+                        select.value = data.provinces[0];
+                        searchProvince();
+                    }
+                }
+            });
+    }
+    
+    // 搜索省份
+    function searchProvince() {
+        const province = document.getElementById('provinceSelect').value;
+        if (!province) {
+            return;
+        }
+        
+        // 更新标题
+        document.querySelectorAll('.city-name').forEach(el => {
+            el.textContent = province;
+        });
+        
+        // 加载省份数据
+        loadProvinceSalaryData(province);
+        loadProvinceCompanyScaleData(province);
+        loadProvinceEducationFunnelData(province);
+        loadEmploymentSalaryData(province);
+    }
+    
+    // 加载省份薪资分布数据
+    function loadProvinceSalaryData(province) {
+        const container = document.getElementById('salaryDistChart');
+        container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> 正在加载...</div>';
+        
+        fetch(`/analysis/api/province_salary_distribution?province=${encodeURIComponent(province)}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.salary_ranges.length > 0) {
+                    renderSalaryLineChart(data);
+                } else {
+                    container.innerHTML = '<div class="no-data">该省份暂无数据</div>';
+                }
+            })
+            .catch(error => {
+                container.innerHTML = '<div class="no-data">加载失败</div>';
+            });
+    }
+    
+    // 加载省份公司规模分布数据
+    function loadProvinceCompanyScaleData(province) {
+        const container = document.getElementById('companyScaleChart');
+        container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> 正在加载...</div>';
+        
+        fetch(`/analysis/api/province_company_scale?province=${encodeURIComponent(province)}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.data.length > 0) {
+                    renderCompanyRingChart(data);
+                } else {
+                    container.innerHTML = '<div class="no-data">该省份暂无数据</div>';
+                }
+            })
+            .catch(error => {
+                container.innerHTML = '<div class="no-data">加载失败</div>';
+            });
+    }
+    
+    // 加载省份学历要求漏斗数据
+    function loadProvinceEducationFunnelData(province) {
+        const container = document.getElementById('educationFunnelChart');
+        container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> 正在加载...</div>';
+        
+        fetch(`/analysis/api/province_education_distribution?province=${encodeURIComponent(province)}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.data.length > 0) {
+                    renderEducationFunnelChart(data);
+                } else {
+                    container.innerHTML = '<div class="no-data">该省份暂无数据</div>';
+                }
+            })
+            .catch(error => {
+                container.innerHTML = '<div class="no-data">加载失败</div>';
+            });
+    }
+    
+    // 加载就业薪资分布数据
+    function loadEmploymentSalaryData(province) {
+        const container = document.getElementById('employmentSalaryChart');
+        container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> 正在加载...</div>';
+        
+        fetch(`/analysis/api/employment_salary_distribution?province=${encodeURIComponent(province)}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.salary_ranges.length > 0) {
+                    renderEmploymentSalaryChart(data);
+                } else {
+                    container.innerHTML = '<div class="no-data">暂无数据</div>';
+                }
+            })
+            .catch(error => {
+                container.innerHTML = '<div class="no-data">加载失败</div>';
+            });
+    }
+    
+    // 渲染薪资分布折线图（光滑曲线）
+    function renderSalaryLineChart(data) {
+        const container = document.getElementById('salaryDistChart');
+        container.innerHTML = '';
+        
+        const chartDiv = document.createElement('div');
+        chartDiv.style.width = '100%';
+        chartDiv.style.height = '100%';
+        container.appendChild(chartDiv);
+        
+        salaryDistChart = echarts.init(chartDiv);
+        
+        const option = {
+            tooltip: {
+                trigger: 'axis',
+                backgroundColor: 'rgba(0, 20, 40, 0.95)',
+                borderColor: '#00d4ff',
+                borderWidth: 1,
+                textStyle: { color: '#fff' },
+                formatter: function(params) {
+                    const data = params[0];
+                    return `<div style="font-size:14px;font-weight:bold;color:#00d4ff;">${data.name}</div>` +
+                           `<div style="margin-top:5px;">公司数量: <span style="color:#ff6b6b;font-weight:bold;font-size:16px;">${data.value}</span> 个</div>`;
+                }
+            },
+            grid: {
+                left: '3%',
+                right: '8%',
+                bottom: '10%',
+                top: '5%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: data.salary_ranges,
+                axisLabel: {
+                    color: 'rgba(255,255,255,0.7)',
+                    fontSize: 10,
+                    rotate: 30
+                },
+                axisLine: {
+                    lineStyle: { color: 'rgba(0, 212, 255, 0.3)' }
+                },
+                name: '月薪区间',
+                nameLocation: 'middle',
+                nameGap: 35,
+                nameTextStyle: {
+                    color: 'rgba(255,255,255,0.6)',
+                    fontSize: 11
+                }
+            },
+            yAxis: {
+                type: 'value',
+                name: '公司数量',
+                nameLocation: 'middle',
+                nameGap: 45,
+                nameTextStyle: {
+                    color: 'rgba(255,255,255,0.6)',
+                    fontSize: 11
+                },
+                axisLabel: {
+                    color: 'rgba(255,255,255,0.7)'
+                },
+                axisLine: {
+                    lineStyle: { color: 'rgba(0, 212, 255, 0.3)' }
+                },
+                splitLine: {
+                    lineStyle: { color: 'rgba(255,255,255,0.1)' }
+                }
+            },
+            series: [{
+                type: 'line',
+                data: data.counts,
+                smooth: 0.6,
+                symbol: 'circle',
+                symbolSize: 8,
+                lineStyle: {
+                    color: '#00d4ff',
+                    width: 3,
+                    shadowColor: 'rgba(0, 212, 255, 0.5)',
+                    shadowBlur: 10
+                },
+                itemStyle: {
+                    color: '#00d4ff',
+                    borderColor: '#fff',
+                    borderWidth: 2
+                },
+                areaStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: 'rgba(0, 212, 255, 0.4)' },
+                        { offset: 1, color: 'rgba(0, 212, 255, 0.05)' }
+                    ])
+                }
+            }]
+        };
+        
+        salaryDistChart.setOption(option);
+        window.addEventListener('resize', function() {
+            if (salaryDistChart) salaryDistChart.resize();
+        });
+    }
+    
+    // 渲染公司规模环形图
+    function renderCompanyRingChart(data) {
+        const container = document.getElementById('companyScaleChart');
+        container.innerHTML = '';
+        
+        const chartDiv = document.createElement('div');
+        chartDiv.style.width = '100%';
+        chartDiv.style.height = '100%';
+        container.appendChild(chartDiv);
+        
+        companyScaleChart = echarts.init(chartDiv);
+        
+        const colors = ['#00d4ff', '#7b2ff7', '#ff6b6b', '#ffea00', '#00ff88', '#ff8800'];
+        
+        const option = {
+            tooltip: {
+                trigger: 'item',
+                backgroundColor: 'rgba(0, 20, 40, 0.95)',
+                borderColor: '#00d4ff',
+                borderWidth: 1,
+                textStyle: { color: '#fff' },
+                formatter: function(params) {
+                    return `<div style="font-size:14px;font-weight:bold;color:${params.color};">${params.name}</div>` +
+                           `<div style="margin-top:5px;">公司数量: <span style="color:#00d4ff;font-weight:bold;font-size:16px;">${params.value}</span> 个</div>` +
+                           `<div>占比: <span style="color:#ff6b6b;font-weight:bold;">${params.percent.toFixed(1)}%</span></div>`;
+                }
+            },
+            legend: {
+                orient: 'vertical',
+                right: '2%',
+                top: 'center',
+                textStyle: { color: 'rgba(255,255,255,0.8)', fontSize: 11 },
+                itemWidth: 12,
+                itemHeight: 12
+            },
+            series: [{
+                type: 'pie',
+                radius: ['35%', '65%'],
+                center: ['40%', '50%'],
+                avoidLabelOverlap: false,
+                itemStyle: {
+                    borderRadius: 6,
+                    borderColor: 'rgba(20, 20, 50, 0.95)',
+                    borderWidth: 2
+                },
+                label: {
+                    show: false
+                },
+                emphasis: {
+                    label: {
+                        show: true,
+                        fontSize: 14,
+                        fontWeight: 'bold'
+                    },
+                    itemStyle: {
+                        shadowBlur: 10,
+                        shadowOffsetX: 0,
+                        shadowColor: 'rgba(0, 0, 0, 0.5)'
+                    }
+                },
+                data: data.data.map((item, index) => ({
+                    name: item.name,
+                    value: item.value,
+                    itemStyle: { color: colors[index % colors.length] }
+                }))
+            }]
+        };
+        
+        companyScaleChart.setOption(option);
+        window.addEventListener('resize', function() {
+            if (companyScaleChart) companyScaleChart.resize();
+        });
+    }
+    
+    // 渲染学历要求漏斗图
+    function renderEducationFunnelChart(data) {
+        const container = document.getElementById('educationFunnelChart');
+        container.innerHTML = '';
+        
+        const chartDiv = document.createElement('div');
+        chartDiv.style.width = '100%';
+        chartDiv.style.height = '100%';
+        container.appendChild(chartDiv);
+        
+        educationFunnelChart = echarts.init(chartDiv);
+        
+        // 漏斗图数据准备
+        const funnelData = data.data.map((item, index) => ({
+            name: item.name,
+            value: item.value
+        }));
+        
+        const option = {
+            tooltip: {
+                trigger: 'item',
+                backgroundColor: 'rgba(0, 20, 40, 0.95)',
+                borderColor: '#00d4ff',
+                borderWidth: 1,
+                textStyle: { color: '#fff' },
+                formatter: function(params) {
+                    return `<div style="font-size:14px;font-weight:bold;color:#00d4ff;">${params.name}</div>` +
+                           `<div style="margin-top:5px;">岗位数量: <span style="color:#ff6b6b;font-weight:bold;font-size:16px;">${params.value}</span> 个</div>` +
+                           `<div>占比: <span style="color:#7b2ff7;font-weight:bold;">${params.percent.toFixed(1)}%</span></div>`;
+                }
+            },
+            legend: {
+                orient: 'vertical',
+                right: '2%',
+                top: 'center',
+                textStyle: { color: 'rgba(255,255,255,0.8)', fontSize: 11 },
+                itemWidth: 12,
+                itemHeight: 12
+            },
+            series: [{
+                type: 'funnel',
+                left: '10%',
+                top: '10%',
+                bottom: '10%',
+                width: '50%',
+                min: 0,
+                max: data.data[0] ? data.data[0].value : 100,
+                minSize: '0%',
+                maxSize: '100%',
+                sort: 'descending',
+                gap: 5,
+                label: {
+                    show: true,
+                    position: 'inside',
+                    color: '#fff',
+                    fontSize: 11,
+                    formatter: '{b}\n{c}'
+                },
+                labelLine: {
+                    length: 10,
+                    lineStyle: {
+                        width: 1,
+                        type: 'solid'
+                    }
+                },
+                itemStyle: {
+                    borderColor: 'rgba(20, 20, 50, 0.95)',
+                    borderWidth: 2
+                },
+                emphasis: {
+                    label: {
+                        fontSize: 14
+                    }
+                },
+                data: funnelData,
+                color: ['#00d4ff', '#7b2ff7', '#ff6b6b', '#ffea00', '#00ff88', '#ff8800', '#8800ff', '#ff00ff']
+            }]
+        };
+        
+        educationFunnelChart.setOption(option);
+        window.addEventListener('resize', function() {
+            if (educationFunnelChart) educationFunnelChart.resize();
+        });
+    }
+    
+    // 渲染就业薪资分布柱状图
+    function renderEmploymentSalaryChart(data) {
+        const container = document.getElementById('employmentSalaryChart');
+        container.innerHTML = '';
+        
+        const chartDiv = document.createElement('div');
+        chartDiv.style.width = '100%';
+        chartDiv.style.height = '100%';
+        container.appendChild(chartDiv);
+        
+        employmentSalaryChart = echarts.init(chartDiv);
+        
+        const option = {
+            tooltip: {
+                trigger: 'axis',
+                backgroundColor: 'rgba(0, 20, 40, 0.95)',
+                borderColor: '#00d4ff',
+                borderWidth: 1,
+                textStyle: { color: '#fff' },
+                formatter: function(params) {
+                    const data = params[0];
+                    return `<div style="font-size:14px;font-weight:bold;color:#00d4ff;">${data.name}</div>` +
+                           `<div style="margin-top:5px;">就业人数: <span style="color:#ff6b6b;font-weight:bold;font-size:16px;">${data.value}</span> 人</div>`;
+                }
+            },
+            grid: {
+                left: '3%',
+                right: '8%',
+                bottom: '12%',
+                top: '5%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: data.salary_ranges,
+                axisLabel: {
+                    color: 'rgba(255,255,255,0.7)',
+                    fontSize: 10,
+                    rotate: 30
+                },
+                axisLine: {
+                    lineStyle: { color: 'rgba(0, 212, 255, 0.3)' }
+                },
+                name: '薪资区间',
+                nameLocation: 'middle',
+                nameGap: 35,
+                nameTextStyle: {
+                    color: 'rgba(255,255,255,0.6)',
+                    fontSize: 11
+                }
+            },
+            yAxis: {
+                type: 'value',
+                name: '就业人数',
+                nameLocation: 'middle',
+                nameGap: 45,
+                nameTextStyle: {
+                    color: 'rgba(255,255,255,0.6)',
+                    fontSize: 11
+                },
+                axisLabel: {
+                    color: 'rgba(255,255,255,0.7)'
+                },
+                axisLine: {
+                    lineStyle: { color: 'rgba(0, 212, 255, 0.3)' }
+                },
+                splitLine: {
+                    lineStyle: { color: 'rgba(255,255,255,0.1)' }
+                }
+            },
+            series: [{
+                type: 'bar',
+                data: data.counts,
+                barWidth: '50%',
+                itemStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: '#7b2ff7' },
+                        { offset: 1, color: '#00d4ff' }
+                    ]),
+                    borderRadius: [4, 4, 0, 0]
+                },
+                label: {
+                    show: true,
+                    position: 'top',
+                    color: '#fff',
+                    fontSize: 10
+                }
+            }]
+        };
+        
+        employmentSalaryChart.setOption(option);
+        window.addEventListener('resize', function() {
+            if (employmentSalaryChart) employmentSalaryChart.resize();
+        });
+    }
+</script>
+{% endblock %}

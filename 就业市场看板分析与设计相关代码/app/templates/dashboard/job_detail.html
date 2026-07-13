@@ -1,0 +1,422 @@
+{% extends "base.html" %}
+
+{% block title %}职位详情 - 就业市场分析看板{% endblock %}
+
+{% block page_title %}职位详情{% endblock %}
+
+{% block content %}
+<style>
+    .detail-container {
+        background: rgba(20, 20, 50, 0.95);
+        border-radius: 15px;
+        padding: 30px;
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        min-height: calc(100vh - 150px);
+    }
+    
+    .back-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        background: rgba(0, 212, 255, 0.1);
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 8px;
+        color: #00d4ff;
+        text-decoration: none;
+        margin-bottom: 25px;
+        transition: all 0.3s;
+    }
+    
+    .back-btn:hover {
+        background: rgba(0, 212, 255, 0.2);
+        color: #fff;
+        transform: translateX(-5px);
+    }
+    
+    .job-detail-header {
+        background: linear-gradient(135deg, rgba(0, 212, 255, 0.1) 0%, rgba(123, 47, 247, 0.1) 100%);
+        border-radius: 15px;
+        padding: 30px;
+        margin-bottom: 25px;
+        border: 1px solid rgba(0, 212, 255, 0.2);
+    }
+    
+    .job-detail-title {
+        color: #00d4ff;
+        font-size: 1.8rem;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+    
+    .job-detail-company {
+        color: rgba(255, 255, 255, 0.9);
+        font-size: 1.2rem;
+        margin-bottom: 20px;
+    }
+    
+    .job-detail-salary {
+        color: #ff6b6b;
+        font-size: 1.8rem;
+        font-weight: bold;
+        margin-bottom: 20px;
+    }
+    
+    .job-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    
+    .job-tag {
+        background: rgba(0, 212, 255, 0.15);
+        color: rgba(255, 255, 255, 0.9);
+        padding: 8px 18px;
+        border-radius: 20px;
+        font-size: 0.95rem;
+    }
+    
+    .job-tag.highlight {
+        background: rgba(0, 212, 255, 0.3);
+        color: #00d4ff;
+        font-weight: 500;
+    }
+    
+    .detail-section {
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 12px;
+        padding: 25px;
+        margin-bottom: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    
+    .detail-section-title {
+        color: #00d4ff;
+        font-size: 1.1rem;
+        font-weight: bold;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .detail-section-title i {
+        color: #7b2ff7;
+    }
+    
+    .detail-row {
+        display: flex;
+        padding: 12px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    
+    .detail-row:last-child {
+        border-bottom: none;
+    }
+    
+    .detail-label {
+        color: rgba(255, 255, 255, 0.6);
+        width: 140px;
+        flex-shrink: 0;
+    }
+    
+    .detail-value {
+        color: rgba(255, 255, 255, 0.95);
+        flex: 1;
+    }
+    
+    .hr-info {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 15px;
+        background: rgba(123, 47, 247, 0.1);
+        border-radius: 10px;
+        margin-top: 20px;
+    }
+    
+    .hr-avatar {
+        width: 50px;
+        height: 50px;
+        background: linear-gradient(135deg, #00d4ff, #7b2ff7);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: white;
+    }
+    
+    .hr-name {
+        color: white;
+        font-weight: 500;
+    }
+    
+    .hr-title {
+        color: rgba(255, 255, 255, 0.6);
+        font-size: 0.9rem;
+    }
+    
+    .loading {
+        text-align: center;
+        padding: 60px;
+        color: #00d4ff;
+    }
+    
+    .not-found {
+        text-align: center;
+        padding: 60px;
+        color: rgba(255, 255, 255, 0.6);
+    }
+    
+    .not-found i {
+        font-size: 4rem;
+        margin-bottom: 20px;
+        color: rgba(255, 255, 255, 0.3);
+    }
+    
+    .empty-field {
+        color: rgba(255, 255, 255, 0.4);
+        font-style: italic;
+    }
+    
+    .benefit-tag {
+        background: linear-gradient(135deg, rgba(39, 174, 96, 0.2) 0%, rgba(46, 204, 113, 0.2) 100%);
+        border: 1px solid rgba(39, 174, 96, 0.4);
+        color: #2ecc71;
+        padding: 6px 14px;
+        border-radius: 15px;
+        font-size: 0.9rem;
+        margin: 5px;
+        display: inline-block;
+    }
+    
+    .benefits-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 10px;
+    }
+</style>
+
+<div class="detail-container">
+    <a href="{{ url_for('dashboard.recruitment_market') }}" class="back-btn">
+        <i class="fas fa-arrow-left"></i>返回招聘市场
+    </a>
+    
+    <div id="jobDetailContent">
+        <div class="loading">
+            <i class="fas fa-spinner fa-spin fa-2x"></i>
+            <p style="margin-top: 15px;">正在加载职位详情...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    function getJobDetail() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const jobIndex = urlParams.get('id');
+        const keyword = urlParams.get('keyword');
+        const education = urlParams.get('education');
+        const experience = urlParams.get('experience');
+        const province = urlParams.get('province');
+        
+        if (!jobIndex) {
+            showNotFound();
+            return;
+        }
+        
+        // 构建查询参数，传递筛选条件以确保获取正确的数据
+        let apiUrl = '/api/search_jobs';
+        const params = new URLSearchParams();
+        
+        if (keyword) {
+            params.append('keyword', keyword);
+        }
+        if (education) {
+            params.append('education', education);
+        }
+        if (experience) {
+            params.append('experience', experience);
+        }
+        if (province) {
+            params.append('province', province);
+        }
+        
+        if (params.toString()) {
+            apiUrl += '?' + params.toString();
+        }
+        
+        // 调用搜索API获取所有职位，然后通过索引找到对应职位
+        fetch(apiUrl)
+            .then(response => response.json())
+            .then(result => {
+                if (result.success && result.data && result.data.length > 0) {
+                    // 索引从1开始，需要减1
+                    const index = parseInt(jobIndex) - 1;
+                    if (index >= 0 && index < result.data.length) {
+                        renderJobDetail(result.data[index]);
+                    } else {
+                        showNotFound();
+                    }
+                } else {
+                    showNotFound();
+                }
+            })
+            .catch(error => {
+                console.error('获取职位详情失败:', error);
+                showNotFound();
+            });
+    }
+    
+    function renderJobDetail(job) {
+        const content = document.getElementById('jobDetailContent');
+        
+        content.innerHTML = `
+            <div class="job-detail-header">
+                <h1 class="job-detail-title">${job.title || '<span class="empty-field">职位名称未提供</span>'}</h1>
+                <p class="job-detail-company">
+                    <i class="fas fa-building me-2"></i>${job.company || '<span class="empty-field">公司名称未提供</span>'}
+                </p>
+                <p class="job-detail-salary">${job.salary || '<span class="empty-field">薪资面议</span>'}</p>
+                <div class="job-tags">
+                    <span class="job-tag highlight"><i class="fas fa-graduation-cap me-1"></i>${job.education || '学历不限'}</span>
+                    <span class="job-tag"><i class="fas fa-briefcase me-1"></i>${job.experience || '经验不限'}</span>
+                    <span class="job-tag"><i class="fas fa-map-marker-alt me-1"></i>${job.province || ''} ${job.address || ''}</span>
+                    <span class="job-tag"><i class="fas fa-industry me-1"></i>${job.industry || '互联网'}</span>
+                    ${job.work_tag ? `<span class="job-tag"><i class="fas fa-tag me-1"></i>${job.work_tag}</span>` : ''}
+                </div>
+            </div>
+            
+            <div class="detail-section">
+                <h3 class="detail-section-title">
+                    <i class="fas fa-info-circle"></i>
+                    基本信息
+                </h3>
+                <div class="detail-row">
+                    <span class="detail-label">职位名称</span>
+                    <span class="detail-value">${job.title || '<span class="empty-field">未提供</span>'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">公司名称</span>
+                    <span class="detail-value">${job.company || '<span class="empty-field">未提供</span>'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">公司行业</span>
+                    <span class="detail-value">${job.industry || '<span class="empty-field">未提供</span>'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">工作地区</span>
+                    <span class="detail-value">${job.province || ''} ${job.address || '<span class="empty-field">未提供</span>'}</span>
+                </div>
+            </div>
+            
+            <div class="detail-section">
+                <h3 class="detail-section-title">
+                    <i class="fas fa-file-alt"></i>
+                    职位要求
+                </h3>
+                <div class="detail-row">
+                    <span class="detail-label">学历要求</span>
+                    <span class="detail-value">${job.education || '<span class="empty-field">学历不限</span>'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">工作经验</span>
+                    <span class="detail-value">${job.experience || '<span class="empty-field">经验不限</span>'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">岗位类型</span>
+                    <span class="detail-value">${job.work_tag || '<span class="empty-field">未分类</span>'}</span>
+                </div>
+            </div>
+            
+            <div class="detail-section">
+                <h3 class="detail-section-title">
+                    <i class="fas fa-money-bill-wave"></i>
+                    薪资信息
+                </h3>
+                <div class="detail-row">
+                    <span class="detail-label">薪资范围</span>
+                    <span class="detail-value" style="color: #ff6b6b; font-weight: bold; font-size: 1.1rem;">
+                        ${job.salary || '<span class="empty-field">薪资面议</span>'}
+                    </span>
+                </div>
+            </div>
+            
+            <div class="detail-section">
+                <h3 class="detail-section-title">
+                    <i class="fas fa-gift"></i>
+                    员工福利与优待
+                </h3>
+                <div class="benefits-grid">
+                    ${renderBenefits(job.company_tags)}
+                </div>
+            </div>
+            
+            <div class="detail-section">
+                <h3 class="detail-section-title">
+                    <i class="fas fa-user-tie"></i>
+                    招聘负责人
+                </h3>
+                <div class="hr-info">
+                    <div class="hr-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div>
+                        <p class="hr-name">${job.hr_name || 'HR负责人'}</p>
+                        <p class="hr-title">招聘专员</p>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    function showNotFound() {
+        const content = document.getElementById('jobDetailContent');
+        content.innerHTML = `
+            <div class="not-found">
+                <i class="fas fa-search"></i>
+                <h2>未找到该职位</h2>
+                <p style="margin-top: 15px;">该职位可能已下架或不存在</p>
+                <a href="{{ url_for('dashboard.recruitment_market') }}" class="back-btn" style="display: inline-flex; margin-top: 25px;">
+                    <i class="fas fa-arrow-left"></i>返回招聘市场
+                </a>
+            </div>
+        `;
+    }
+    
+    // 解析并渲染福利标签
+    function renderBenefits(tags) {
+        if (!tags || tags === '') {
+            return '<span class="empty-field">暂无福利信息</span>';
+        }
+        
+        try {
+            // 尝试解析为数组格式
+            let benefits = [];
+            if (typeof tags === 'string') {
+                // 处理 "['福利1', '福利2']" 格式
+                if (tags.startsWith('[')) {
+                    benefits = JSON.parse(tags.replace(/'/g, '"'));
+                } else {
+                    benefits = [tags];
+                }
+            } else if (Array.isArray(tags)) {
+                benefits = tags;
+            }
+            
+            if (benefits.length === 0) {
+                return '<span class="empty-field">暂无福利信息</span>';
+            }
+            
+            return benefits.map(b => `<span class="benefit-tag"><i class="fas fa-check-circle me-1"></i>${b}</span>`).join('');
+        } catch (e) {
+            return `<span class="benefit-tag"><i class="fas fa-check-circle me-1"></i>${tags}</span>`;
+        }
+    }
+    
+    document.addEventListener('DOMContentLoaded', getJobDetail);
+</script>
+{% endblock %}

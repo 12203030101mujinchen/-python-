@@ -1,0 +1,41 @@
+body {
+    font-family: 'Microsoft YaHei', Arial, sans-serif;
+    background: url('/static/images/dashboard_bg.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.login-card {
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+    overflow: hidden;
+    max-width: 450px;
+    width: 100%;
+}
+.login-header {
+    background: linear-gradient(135deg, #4a90d9 0%, #357abd 100%);
+    color: white;
+    padding: 30px;
+    text-align: center;
+}
+.login-body {
+    padding: 40px;
+}
+.form-control:focus {
+    border-color: #4a90d9;
+    box-shadow: 0 0 0 0.2rem rgba(74, 144, 217, 0.25);
+}
+.btn-primary {
+    background: linear-gradient(135deg, #4a90d9 0%, #357abd 100%);
+    border: none;
+    padding: 12px;
+    font-size: 1.1rem;
+}
+.btn-primary:hover {
+    background: linear-gradient(135deg, #357abd 0%, #4a90d9 100%);
+}

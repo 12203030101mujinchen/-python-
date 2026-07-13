@@ -1,0 +1,412 @@
+{% extends "base.html" %}
+
+{% block title %}薪资分析 - 就业市场分析看板{% endblock %}
+
+{% block page_title %}薪资分析{% endblock %}
+
+{% block content %}
+<style>
+    .salary-analysis-container {
+        background: rgba(20, 20, 50, 0.95);
+        border-radius: 15px;
+        padding: 30px;
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        min-height: calc(100vh - 150px);
+    }
+    
+    .section-title {
+        color: #00d4ff;
+        font-size: 1.3rem;
+        font-weight: bold;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid rgba(0, 212, 255, 0.3);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .section-title i {
+        color: #7b2ff7;
+    }
+    
+    .filter-section {
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 25px;
+        border: 1px solid rgba(0, 212, 255, 0.15);
+    }
+    
+    .filter-row {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+    
+    .filter-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .filter-label {
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 0.95rem;
+        white-space: nowrap;
+    }
+    
+    .filter-select {
+        padding: 10px 20px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 8px;
+        color: white;
+        font-size: 0.95rem;
+        min-width: 150px;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    
+    .filter-select:focus {
+        outline: none;
+        border-color: #00d4ff;
+        background: rgba(255, 255, 255, 0.15);
+    }
+    
+    .filter-select option {
+        background: #1a1a3e;
+        color: white;
+    }
+    
+    .btn-analyze {
+        padding: 10px 25px;
+        background: linear-gradient(135deg, #00d4ff 0%, #7b2ff7 100%);
+        border: none;
+        border-radius: 8px;
+        color: white;
+        font-size: 0.95rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .btn-analyze:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+    }
+    
+    .chart-section {
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 12px;
+        padding: 25px;
+        margin-bottom: 25px;
+        border: 1px solid rgba(0, 212, 255, 0.15);
+    }
+    
+    #salaryChart {
+        width: 100%;
+        height: 600px;
+    }
+    
+    .loading {
+        text-align: center;
+        padding: 40px;
+        color: #00d4ff;
+    }
+    
+    .no-data {
+        text-align: center;
+        padding: 60px;
+        color: rgba(255, 255, 255, 0.5);
+    }
+    
+    .no-data i {
+        font-size: 3rem;
+        margin-bottom: 15px;
+        color: rgba(255, 255, 255, 0.3);
+    }
+</style>
+
+<div class="salary-analysis-container">
+    <h2 class="section-title">
+        <i class="fas fa-chart-line"></i>
+        薪资分布分析（按行业）
+    </h2>
+    
+    <div class="filter-section">
+        <div class="filter-row">
+            <div class="filter-group">
+                <span class="filter-label">学历要求：</span>
+                <select class="filter-select" id="educationSelect">
+                    <option value="">不限</option>
+                    {% for edu in salary_data.all_education %}
+                    <option value="{{ edu }}">{{ edu }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <span class="filter-label">工作经验：</span>
+                <select class="filter-select" id="experienceSelect">
+                    <option value="">不限</option>
+                    {% for exp in salary_data.all_experience %}
+                    <option value="{{ exp }}">{{ exp }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <span class="filter-label">行业大类：</span>
+                <select class="filter-select" id="industryCategorySelect">
+                    <option value="">不限</option>
+                    {% for cat in salary_data.all_industry_categories %}
+                    {% if cat != '其他' %}
+                    <option value="{{ cat }}">{{ cat }}</option>
+                    {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <button class="btn-analyze" onclick="loadSalaryData()">
+                <i class="fas fa-search"></i>
+                分析
+            </button>
+        </div>
+    </div>
+    
+    <div class="chart-section">
+        <div id="salaryChart">
+            <div class="loading">
+                <i class="fas fa-spinner fa-spin fa-2x"></i>
+                <p style="margin-top: 15px;">正在加载数据...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script>
+    // 行业颜色映射 - 使用对比度高的颜色
+    const industryColors = [
+        '#00d4ff', '#ff6b6b', '#2ecc71', '#f39c12', '#9b59b6', '#e74c3c',
+        '#1abc9c', '#3498db', '#e91e63', '#ff5722', '#8bc34a', '#673ab7',
+        '#ffc107', '#00bcd4', '#795548', '#607d8b', '#ff9800', '#4caf50',
+        '#03a9f4', '#f44336', '#f50057', '#651fff', '#00e676', '#76ff03',
+        '#ffea00', '#ffab00', '#ff6e40', '#d500f9', '#18ffff', '#64ffda'
+    ];
+    
+    let salaryChart = null;
+    
+    function loadSalaryData() {
+        const education = document.getElementById('educationSelect').value;
+        const experience = document.getElementById('experienceSelect').value;
+        const industryCategory = document.getElementById('industryCategorySelect').value;
+        
+        const params = new URLSearchParams();
+        if (education) params.append('education', education);
+        if (experience) params.append('experience', experience);
+        if (industryCategory) params.append('industry_category', industryCategory);
+        
+        const url = '/analysis/api/salary_analysis' + (params.toString() ? '?' + params.toString() : '');
+        
+        document.getElementById('salaryChart').innerHTML = `
+            <div class="loading">
+                <i class="fas fa-spinner fa-spin fa-2x"></i>
+                <p style="margin-top: 15px;">正在分析薪资分布...</p>
+            </div>
+        `;
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(result => {
+                if (result.success && result.industries && result.industries.length > 0) {
+                    renderChart(result);
+                } else {
+                    document.getElementById('salaryChart').innerHTML = `
+                        <div class="no-data">
+                            <i class="fas fa-chart-line"></i>
+                            <h3>暂无数据</h3>
+                            <p>当前筛选条件下没有薪资数据</p>
+                        </div>
+                    `;
+                }
+            })
+            .catch(error => {
+                console.error('获取薪资数据失败:', error);
+                document.getElementById('salaryChart').innerHTML = `
+                    <div class="no-data">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <h3>加载失败</h3>
+                        <p>请稍后重试</p>
+                    </div>
+                `;
+            });
+    }
+    
+    function renderChart(data) {
+        const chartContainer = document.getElementById('salaryChart');
+        chartContainer.innerHTML = '';
+        
+        // 创建div作为图表容器
+        const chartDiv = document.createElement('div');
+        chartDiv.id = 'salaryLineChart';
+        chartDiv.style.width = '100%';
+        chartDiv.style.height = '600px';
+        chartContainer.appendChild(chartDiv);
+        
+        // 初始化 ECharts
+        salaryChart = echarts.init(chartDiv);
+        
+        // 构建series数据 - 每条线代表一个行业
+        const series = data.industries.map((industry, index) => {
+            return {
+                name: industry,
+                type: 'line',
+                data: data.series_data[industry] || [],
+                smooth: true,
+                symbol: 'circle',
+                symbolSize: 8,
+                lineStyle: {
+                    width: 3,
+                    color: industryColors[index % industryColors.length]
+                },
+                itemStyle: {
+                    color: industryColors[index % industryColors.length],
+                    borderColor: '#fff',
+                    borderWidth: 2
+                },
+                emphasis: {
+                    scale: true,
+                    scaleSize: 12
+                }
+            };
+        });
+        
+        const option = {
+            tooltip: {
+                trigger: 'axis',
+                backgroundColor: 'rgba(0, 20, 40, 0.95)',
+                borderColor: '#00d4ff',
+                borderWidth: 1,
+                textStyle: { color: '#fff' },
+                position: function (point, params, dom, rect, size) {
+                    // 始终在鼠标位置显示，不自动调整
+                    return [point[0], point[1]];
+                },
+                formatter: function(params) {
+                    const salaryRange = params[0].name;
+                    const maxDisplay = 15;
+                    let html = `<div style="font-size:14px;font-weight:bold;color:#00d4ff;margin-bottom:8px;">薪资区间：${salaryRange}</div>`;
+                    let totalJobs = 0;
+                    let displayCount = 0;
+                    params.forEach(param => {
+                        if (param.seriesName && displayCount < maxDisplay) {
+                            html += `<div style="margin:5px 0;">
+                                <span style="display:inline-block;width:12px;height:12px;background:${param.color};border-radius:50%;margin-right:8px;"></span>
+                                ${param.seriesName}：<span style="color:#2ecc71;font-weight:bold;">${param.value}</span> 个岗位
+                            </div>`;
+                            totalJobs += param.value;
+                            displayCount++;
+                        } else if (param.seriesName) {
+                            totalJobs += param.value;
+                        }
+                    });
+                    if (params.length > maxDisplay) {
+                        html += `<div style="color:#aaa;font-style:italic;">...还有 ${params.length - maxDisplay} 个行业</div>`;
+                    }
+                    html += `<div style="border-top:1px solid rgba(255,255,255,0.2);margin-top:8px;padding-top:8px;color:#f39c12;">合计：${totalJobs} 个岗位</div>`;
+                    return html;
+                }
+            },
+                    legend: {
+                show: true,
+                type: 'scroll',
+                orient: 'vertical',
+                left: 'left',
+                top: 'middle',
+                textStyle: {
+                    color: 'rgba(255,255,255,0.8)',
+                    fontSize: 11
+                },
+                itemWidth: 14,
+                itemHeight: 8,
+                data: data.industries,
+                pageTextStyle: { color: '#00d4ff' },
+                pageIconColor: '#00d4ff',
+                pageInactiveColor: 'rgba(0,212,255,0.3)'
+            },
+            grid: {
+                left: '18%',
+                right: '5%',
+                bottom: 30,
+                top: '8%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: data.salary_ranges,
+                axisLabel: {
+                    color: 'rgba(255,255,255,0.7)',
+                    fontSize: 12
+                },
+                axisLine: {
+                    lineStyle: { color: 'rgba(0, 212, 255, 0.3)' }
+                },
+                axisTick: {
+                    lineStyle: { color: 'rgba(0, 212, 255, 0.3)' }
+                },
+                name: '薪资区间',
+                nameLocation: 'middle',
+                nameGap: 35,
+                nameTextStyle: {
+                    color: 'rgba(255,255,255,0.7)',
+                    fontSize: 13
+                }
+            },
+            yAxis: {
+                type: 'value',
+                name: '岗位数量（个）',
+                nameTextStyle: {
+                    color: 'rgba(255,255,255,0.7)',
+                    fontSize: 12
+                },
+                axisLabel: {
+                    color: 'rgba(255,255,255,0.7)',
+                    formatter: '{value}'
+                },
+                axisLine: {
+                    lineStyle: { color: 'rgba(0, 212, 255, 0.3)' }
+                },
+                splitLine: {
+                    lineStyle: { color: 'rgba(255,255,255,0.1)' }
+                }
+            },
+            series: series,
+            dataZoom: [{
+                type: 'inside',
+                start: 0,
+                end: 100
+            }]
+        };
+        
+        salaryChart.setOption(option);
+        
+        // 响应式
+        window.addEventListener('resize', function() {
+            if (salaryChart) {
+                salaryChart.resize();
+            }
+        });
+    }
+    
+    // 页面加载时自动加载数据
+    document.addEventListener('DOMContentLoaded', function() {
+        loadSalaryData();
+    });
+</script>
+{% endblock %}

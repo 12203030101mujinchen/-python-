@@ -1,0 +1,584 @@
+{% extends "base.html" %}
+
+{% block title %}招聘市场 - 就业市场分析看板{% endblock %}
+
+{% block page_title %}招聘市场{% endblock %}
+
+{% block content %}
+<style>
+    .recruitment-container {
+        background: rgba(20, 20, 50, 0.95);
+        border-radius: 15px;
+        padding: 25px;
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        min-height: calc(100vh - 150px);
+    }
+    
+    .search-section {
+        margin-bottom: 25px;
+    }
+    
+    .search-box {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    
+    .search-input {
+        width: 100%;
+        max-width: 600px;
+        padding: 14px 20px;
+        border: 2px solid rgba(0, 212, 255, 0.3);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        font-size: 1rem;
+        transition: all 0.3s;
+    }
+    
+    .search-input:focus {
+        outline: none;
+        border-color: #00d4ff;
+        background: rgba(255, 255, 255, 0.15);
+    }
+    
+    .search-input::placeholder {
+        color: rgba(255, 255, 255, 0.5);
+    }
+    
+    .search-hint {
+        color: rgba(255, 255, 255, 0.6);
+        font-size: 0.85rem;
+        margin-bottom: 15px;
+        padding-left: 5px;
+    }
+    
+    .filter-row {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+    }
+    
+    .filter-box {
+        flex: 1;
+        min-width: 180px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 10px;
+        border: 1px solid rgba(0, 212, 255, 0.2);
+        overflow: hidden;
+    }
+    
+    .filter-header {
+        padding: 12px 15px;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 0.95rem;
+        transition: all 0.3s;
+    }
+    
+    .filter-header:hover {
+        background: rgba(0, 212, 255, 0.1);
+    }
+    
+    .filter-header i {
+        transition: transform 0.3s;
+    }
+    
+    .filter-box.active .filter-header i {
+        transform: rotate(180deg);
+    }
+    
+    .filter-options {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease-out;
+        background: rgba(0, 0, 0, 0.3);
+    }
+    
+    .filter-box.active .filter-options {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+    
+    .filter-option {
+        padding: 10px 15px;
+        cursor: pointer;
+        color: rgba(255, 255, 255, 0.7);
+        transition: all 0.2s;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    
+    .filter-option:last-child {
+        border-bottom: none;
+    }
+    
+    .filter-option:hover {
+        background: rgba(0, 212, 255, 0.2);
+        color: white;
+    }
+    
+    .filter-option.selected {
+        background: rgba(0, 212, 255, 0.3);
+        color: #00d4ff;
+    }
+    
+    .btn-row {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+    
+    .btn-apply {
+        padding: 12px 35px;
+        background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    
+    .btn-apply:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(39, 174, 96, 0.4);
+    }
+    
+    .btn-reset {
+        padding: 12px 35px;
+        background: rgba(100, 100, 100, 0.5);
+        color: rgba(255, 255, 255, 0.9);
+        border: none;
+        border-radius: 8px;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    
+    .btn-reset:hover {
+        background: rgba(120, 120, 120, 0.6);
+    }
+    
+    .results-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+    }
+    
+    .results-title {
+        color: white;
+        font-size: 1.1rem;
+    }
+    
+    .results-count {
+        color: #00d4ff;
+        font-size: 0.9rem;
+    }
+    
+    .results-list {
+        max-height: calc(100vh - 480px);
+        overflow-y: auto;
+        padding-right: 10px;
+    }
+    
+    .results-list::-webkit-scrollbar {
+        width: 6px;
+    }
+    
+    .results-list::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 3px;
+    }
+    
+    .results-list::-webkit-scrollbar-thumb {
+        background: rgba(0, 212, 255, 0.4);
+        border-radius: 3px;
+    }
+    
+    .job-card {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 15px;
+        border: 1px solid rgba(0, 212, 255, 0.15);
+        transition: all 0.3s;
+    }
+    
+    .job-card:hover {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(0, 212, 255, 0.4);
+        transform: translateX(5px);
+    }
+    
+    .job-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 12px;
+    }
+    
+    .job-title {
+        color: #00d4ff;
+        font-size: 1.15rem;
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+    
+    .job-company {
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 0.95rem;
+    }
+    
+    .job-salary {
+        color: #ff6b6b;
+        font-size: 1.2rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+    
+    .job-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    
+    .job-tag {
+        background: rgba(0, 212, 255, 0.15);
+        color: rgba(255, 255, 255, 0.8);
+        padding: 5px 12px;
+        border-radius: 15px;
+        font-size: 0.85rem;
+    }
+    
+    .job-tag.highlight {
+        background: rgba(0, 212, 255, 0.3);
+        color: #00d4ff;
+    }
+    
+    .job-info {
+        display: flex;
+        gap: 20px;
+        color: rgba(255, 255, 255, 0.6);
+        font-size: 0.9rem;
+    }
+    
+    .job-info-item {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .job-info-item i {
+        color: #00d4ff;
+    }
+    
+    .no-results {
+        text-align: center;
+        padding: 60px 20px;
+        color: rgba(255, 255, 255, 0.5);
+    }
+    
+    .no-results i {
+        font-size: 3rem;
+        margin-bottom: 15px;
+        color: rgba(255, 255, 255, 0.3);
+    }
+    
+    .loading {
+        text-align: center;
+        padding: 40px;
+        color: #00d4ff;
+    }
+    
+    .selected-value {
+        color: #00d4ff;
+        font-weight: 500;
+    }
+</style>
+
+<div class="recruitment-container">
+    <div class="search-section">
+        <input type="text" class="search-input" id="keywordInput" placeholder="输入公司名称或职位关键词进行搜索...">
+        <p class="search-hint"><i class="fas fa-info-circle"></i> 提示：你可以在搜索框中直接输入城市名称（如"北京"，"上海"）进行筛选，也可以通过下方的下拉框进行筛选</p>
+        
+        <div class="filter-row">
+            <div class="filter-box" id="educationFilter">
+                <div class="filter-header" onclick="toggleFilter('educationFilter')">
+                    <span>学历要求：<span class="selected-value" id="selectedEducation">不限</span></span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="filter-options">
+                    <div class="filter-option selected" data-value="不限" onclick="selectFilter('education', '不限')">不限</div>
+                    {% for edu in educations %}
+                    <div class="filter-option" data-value="{{ edu }}" onclick="selectFilter('education', '{{ edu }}')">{{ edu }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="filter-box" id="experienceFilter">
+                <div class="filter-header" onclick="toggleFilter('experienceFilter')">
+                    <span>工作经验：<span class="selected-value" id="selectedExperience">不限</span></span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="filter-options">
+                    <div class="filter-option selected" data-value="不限" onclick="selectFilter('experience', '不限')">不限</div>
+                    {% for exp in experiences %}
+                    <div class="filter-option" data-value="{{ exp }}" onclick="selectFilter('experience', '{{ exp }}')">{{ exp }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="filter-box" id="provinceFilter">
+                <div class="filter-header" onclick="toggleFilter('provinceFilter')">
+                    <span>省份/城市：<span class="selected-value" id="selectedProvince">不限</span></span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="filter-options">
+                    <div class="filter-option selected" data-value="不限" onclick="selectFilter('province', '不限')">不限</div>
+                    {% for pro in provinces %}
+                    <div class="filter-option" data-value="{{ pro }}" onclick="selectFilter('province', '{{ pro }}')">{{ pro }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="btn-row">
+            <button class="btn-apply" onclick="applyFilters()">
+                <i class="fas fa-search me-2"></i>应用筛选
+            </button>
+            <button class="btn-reset" onclick="resetFilters()">
+                <i class="fas fa-undo me-2"></i>重置筛选
+            </button>
+        </div>
+    </div>
+    
+    <div class="results-header">
+        <span class="results-title"><i class="fas fa-briefcase me-2"></i>招聘职位</span>
+        <span class="results-count" id="resultsCount">共 0 个职位</span>
+    </div>
+    
+    <div class="results-list" id="resultsList">
+        <div class="loading">
+            <i class="fas fa-spinner fa-spin fa-2x"></i>
+            <p>正在加载数据...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentFilters = {
+        keyword: '',
+        education: '',
+        experience: '',
+        province: ''
+    };
+    
+    function toggleFilter(filterId) {
+        const filter = document.getElementById(filterId);
+        filter.classList.toggle('active');
+    }
+    
+    function selectFilter(type, value) {
+        document.getElementById('selected' + type.charAt(0).toUpperCase() + type.slice(1)).textContent = value;
+        
+        const filterId = type + 'Filter';
+        const options = document.querySelectorAll(`#${filterId} .filter-option`);
+        options.forEach(opt => {
+            opt.classList.remove('selected');
+            if (opt.dataset.value === value) {
+                opt.classList.add('selected');
+            }
+        });
+        
+        currentFilters[type] = value;
+        document.getElementById(filterId).classList.remove('active');
+    }
+    
+    function applyFilters() {
+        currentFilters.keyword = document.getElementById('keywordInput').value.trim();
+        
+        const resultsList = document.getElementById('resultsList');
+        resultsList.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin fa-2x"></i><p>正在搜索...</p></div>';
+        
+        const params = new URLSearchParams();
+        // 始终传递所有参数，确保单条件筛选也能正常工作
+        if (currentFilters.keyword) {
+            params.append('keyword', currentFilters.keyword);
+        }
+        // 学历筛选
+        if (currentFilters.education && currentFilters.education !== '不限') {
+            params.append('education', currentFilters.education);
+        }
+        // 经验筛选
+        if (currentFilters.experience && currentFilters.experience !== '不限') {
+            params.append('experience', currentFilters.experience);
+        }
+        // 省份筛选
+        if (currentFilters.province && currentFilters.province !== '不限') {
+            params.append('province', currentFilters.province);
+        }
+        
+        console.log('发送请求:', '/api/search_jobs?' + params.toString());
+        
+        fetch('/api/search_jobs?' + params.toString())
+            .then(response => {
+                console.log('响应状态:', response.status);
+                return response.json();
+            })
+            .then(result => {
+                console.log('返回结果:', result);
+                if (result.success) {
+                    renderResults(result.data);
+                    document.getElementById('resultsCount').textContent = `共 ${result.total} 个职位`;
+                } else {
+                    console.log('搜索失败:', result.error);
+                    resultsList.innerHTML = '<div class="no-results"><i class="fas fa-exclamation-triangle"></i><p>搜索失败: ' + (result.error || '未知错误') + '</p></div>';
+                }
+            })
+            .catch(error => {
+                console.log('请求错误:', error);
+                resultsList.innerHTML = '<div class="no-results"><i class="fas fa-exclamation-triangle"></i><p>搜索失败，请重试</p></div>';
+            });
+    }
+    
+    function resetFilters() {
+        document.getElementById('keywordInput').value = '';
+        
+        currentFilters = {
+            keyword: '',
+            education: '',
+            experience: '',
+            province: ''
+        };
+        
+        document.getElementById('selectedEducation').textContent = '不限';
+        document.getElementById('selectedExperience').textContent = '不限';
+        document.getElementById('selectedProvince').textContent = '不限';
+        
+        ['education', 'experience', 'province'].forEach(type => {
+            const filterId = type + 'Filter';
+            const options = document.querySelectorAll(`#${filterId} .filter-option`);
+            options.forEach(opt => {
+                opt.classList.remove('selected');
+                if (opt.dataset.value === '不限') {
+                    opt.classList.add('selected');
+                }
+            });
+        });
+        
+        applyFilters();
+    }
+    
+    function renderResults(data) {
+        const resultsList = document.getElementById('resultsList');
+        
+        if (data.length === 0) {
+            resultsList.innerHTML = '<div class="no-results"><i class="fas fa-search"></i><p>未找到匹配的职位</p><p style="font-size:0.85rem;margin-top:10px;">请尝试调整筛选条件</p></div>';
+            return;
+        }
+        
+        // 获取当前URL参数（保留省份筛选等）
+        const currentUrl = new URLSearchParams(window.location.search);
+        const provinceParam = currentUrl.get('province') ? '&province=' + encodeURIComponent(currentUrl.get('province')) : '';
+        
+        let html = '';
+        data.forEach((job, index) => {
+            html += `
+            <div class="job-card" onclick="goToJobDetail(${job.id})" style="cursor: pointer;" title="点击查看详情">
+                <div class="job-header">
+                    <div>
+                        <div class="job-title">${job.title || '职位名称'}</div>
+                        <div class="job-company"><i class="fas fa-building me-1"></i>${job.company || '公司名称'}</div>
+                    </div>
+                    <div class="job-salary">${job.salary || '面议'}</div>
+                </div>
+                <div class="job-tags">
+                    <span class="job-tag highlight"><i class="fas fa-graduation-cap me-1"></i>${job.education || '学历不限'}</span>
+                    <span class="job-tag"><i class="fas fa-briefcase me-1"></i>${job.experience || '经验不限'}</span>
+                    <span class="job-tag"><i class="fas fa-map-marker-alt me-1"></i>${job.province || ''} ${job.address || ''}</span>
+                    <span class="job-tag"><i class="fas fa-industry me-1"></i>${job.industry || '互联网'}</span>
+                </div>
+                <div class="job-info">
+                    <div class="job-info-item">
+                        <i class="fas fa-user"></i>
+                        <span>联系人：${job.hr_name || 'HR'}</span>
+                    </div>
+                    <div class="job-info-item" style="margin-left: auto; color: #00d4ff;">
+                        <i class="fas fa-arrow-right"></i>
+                        <span>点击查看详情</span>
+                    </div>
+                </div>
+            </div>
+            `;
+        });
+        
+        resultsList.innerHTML = html;
+    }
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        // 检查URL参数，处理从地图跳转过来的省份筛选
+        const urlParams = new URLSearchParams(window.location.search);
+        const provinceParam = urlParams.get('province');
+        
+        if (provinceParam) {
+            // 设置省份筛选
+            selectFilter('province', provinceParam);
+            // 延迟一点执行搜索，确保筛选已设置
+            setTimeout(function() {
+                applyFilters();
+            }, 100);
+        } else {
+            applyFilters();
+        }
+    });
+    
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.filter-box')) {
+            document.querySelectorAll('.filter-box.active').forEach(box => {
+                box.classList.remove('active');
+            });
+        }
+    });
+    
+    document.getElementById('keywordInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            applyFilters();
+        }
+    });
+    
+    // 跳转到职位详情页，保留当前筛选条件
+    function goToJobDetail(jobId) {
+        // 从当前页面的筛选控件中读取值
+        const keyword = document.getElementById('keywordInput').value.trim();
+        const education = document.getElementById('selectedEducation').textContent;
+        const experience = document.getElementById('selectedExperience').textContent;
+        const province = document.getElementById('selectedProvince').textContent;
+        
+        // 构建URL参数
+        let url = '{{ url_for("dashboard.job_detail") }}?id=' + jobId;
+        
+        if (keyword) {
+            url += '&keyword=' + encodeURIComponent(keyword);
+        }
+        if (education && education !== '不限') {
+            url += '&education=' + encodeURIComponent(education);
+        }
+        if (experience && experience !== '不限') {
+            url += '&experience=' + encodeURIComponent(experience);
+        }
+        if (province && province !== '不限') {
+            url += '&province=' + encodeURIComponent(province);
+        }
+        
+        window.location.href = url;
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,607 @@
+{% extends "base.html" %}
+
+{% block title %}数据可视化大屏 - 就业市场分析看板{% endblock %}
+
+{% block page_title %}数据可视化大屏{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* 隐藏左侧菜单栏 */
+    .sidebar {
+        display: none !important;
+    }
+    
+    /* 主内容区全宽 */
+    .main-content {
+        margin-left: 0 !important;
+    }
+    
+    /* 右上角返回按钮 */
+    .back-to-home {
+        position: fixed;
+        top: 20px;
+        right: 30px;
+        z-index: 1000;
+        background: linear-gradient(135deg, rgba(0,212,255,0.2) 0%, rgba(123,47,247,0.2) 100%);
+        border: 1px solid rgba(0,212,255,0.5);
+        color: #00d4ff;
+        padding: 10px 20px;
+        border-radius: 25px;
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: all 0.3s;
+        backdrop-filter: blur(10px);
+    }
+    .back-to-home:hover {
+        background: linear-gradient(135deg, rgba(0,212,255,0.4) 0%, rgba(123,47,247,0.4) 100%);
+        color: #fff;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(0,212,255,0.3);
+    }
+    .back-to-home i {
+        margin-right: 8px;
+    }
+    
+    /* 大屏科技风格 */
+    .dashboard-container {
+        background: linear-gradient(135deg, #0c0c1e 0%, #1a1a3e 100%);
+        min-height: 100vh;
+        padding: 20px;
+        margin: -25px -30px;
+    }
+    
+    /* 顶部标题区 */
+    .dashboard-header {
+        text-align: center;
+        padding: 20px 0 30px;
+    }
+    .dashboard-header h1 {
+        font-size: 2.5rem;
+        font-weight: bold;
+        background: linear-gradient(90deg, #00d4ff, #7b2ff7);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        text-shadow: 0 0 30px rgba(123, 47, 247, 0.5);
+    }
+    .dashboard-header .subtitle {
+        color: rgba(255,255,255,0.6);
+        margin-top: 10px;
+    }
+    .dashboard-header .datetime {
+        color: #00d4ff;
+        font-size: 1.2rem;
+        margin-top: 15px;
+    }
+    
+    /* 统计卡片 */
+    .stat-box {
+        background: linear-gradient(135deg, rgba(0,212,255,0.1) 0%, rgba(123,47,247,0.1) 100%);
+        border: 1px solid rgba(0,212,255,0.3);
+        border-radius: 15px;
+        padding: 25px;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+    .stat-box::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, #00d4ff, #7b2ff7);
+    }
+    .stat-box .icon {
+        font-size: 2.5rem;
+        color: #00d4ff;
+        margin-bottom: 15px;
+    }
+    .stat-box .number {
+        font-size: 2.2rem;
+        font-weight: bold;
+        color: white;
+    }
+    .stat-box .label {
+        color: rgba(255,255,255,0.6);
+        font-size: 0.9rem;
+        margin-top: 5px;
+    }
+    
+    /* 图表卡片 */
+    .chart-box {
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 15px;
+        padding: 20px;
+        height: 100%;
+    }
+    .chart-box .title {
+        color: #00d4ff;
+        font-size: 1.1rem;
+        font-weight: bold;
+        padding-bottom: 15px;
+        border-bottom: 1px solid rgba(255,255,255,0.1);
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .chart-box .title i {
+        color: #7b2ff7;
+    }
+    
+    /* 表格样式 */
+    .data-table-dark {
+        width: 100%;
+        color: white;
+    }
+    .data-table-dark thead th {
+        background: rgba(0,212,255,0.2);
+        color: #00d4ff;
+        padding: 12px 10px;
+        font-weight: 500;
+        border: none;
+        font-size: 0.9rem;
+    }
+    .data-table-dark tbody td {
+        padding: 12px 10px;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+        font-size: 0.85rem;
+    }
+    .data-table-dark tbody tr:hover {
+        background: rgba(0,212,255,0.1);
+    }
+    .salary-text {
+        color: #ff6b6b;
+        font-weight: bold;
+    }
+    
+    /* 环形图 */
+    .pie-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 220px;
+    }
+    
+    /* 地图容器 */
+    #chinaMap {
+        height: 350px;
+        width: 100%;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- 返回首页按钮 -->
+<a href="{{ url_for('dashboard.home') }}" class="back-to-home">
+    <i class="fas fa-home"></i>返回首页
+</a>
+
+<div class="dashboard-container">
+    <!-- 标题区 -->
+    <div class="dashboard-header">
+        <h1><i class="fas fa-chart-network me-3"></i>就业市场数据分析大屏</h1>
+        <p class="subtitle">多维度可视化分析</p>
+        <div class="datetime" id="currentTime"></div>
+    </div>
+    
+    <!-- 统计卡片 -->
+    <div class="row g-4 mb-4">
+        <!-- 岗位个数 -->
+        <div class="col-md-2 col-6">
+            <div class="stat-box">
+                <div class="icon"><i class="fas fa-briefcase"></i></div>
+                <div class="number" id="statJobs">{{ stats.total_jobs }}</div>
+                <div class="label">岗位数量</div>
+            </div>
+        </div>
+        <!-- 岗位种类 -->
+        <div class="col-md-2 col-6">
+            <div class="stat-box">
+                <div class="icon"><i class="fas fa-tags"></i></div>
+                <div class="number">{{ stats.job_types }}</div>
+                <div class="label">岗位种类</div>
+            </div>
+        </div>
+        <!-- 公司个数 -->
+        <div class="col-md-2 col-6">
+            <div class="stat-box">
+                <div class="icon"><i class="fas fa-building"></i></div>
+                <div class="number" id="statCompanies">{{ stats.total_companies }}</div>
+                <div class="label">公司数量</div>
+            </div>
+        </div>
+        <!-- 最高薪资 -->
+        <div class="col-md-2 col-6">
+            <div class="stat-box">
+                <div class="icon"><i class="fas fa-coins"></i></div>
+                <div class="number" id="statMaxSalary">{{ stats.max_salary }}</div>
+                <div class="label">最高薪资(元)</div>
+            </div>
+        </div>
+        <!-- 平均薪资 -->
+        <div class="col-md-2 col-6">
+            <div class="stat-box">
+                <div class="icon"><i class="fas fa-chart-line"></i></div>
+                <div class="number" id="statAvgSalary">{{ stats.avg_salary }}</div>
+                <div class="label">平均薪资(元)</div>
+            </div>
+        </div>
+        <!-- 省份数量 -->
+        <div class="col-md-2 col-6">
+            <div class="stat-box">
+                <div class="icon"><i class="fas fa-map-marker-alt"></i></div>
+                <div class="number" id="statProvinces">{{ stats.total_provinces }}</div>
+                <div class="label">省份数量</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 中间区域：地图 + 行业统计 -->
+    <div class="row g-4 mb-4">
+        <!-- 中国地图 -->
+        <div class="col-md-8">
+            <div class="chart-box">
+                <div class="title">
+                    <i class="fas fa-map-marked-alt"></i>
+                    <span>岗位地域分布图</span>
+                </div>
+                <div id="chinaMap"></div>
+            </div>
+        </div>
+        
+        <!-- 行业统计 -->
+        <div class="col-md-4">
+            <div class="chart-box">
+                <div class="title">
+                    <i class="fas fa-industry"></i>
+                    <span>实时行业数量Top6 & 平均薪资</span>
+                </div>
+                <div id="industryChart" style="height: 160px;"></div>
+                <div id="salaryLineChart" style="height: 160px; margin-top: 15px;"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 下方区域 -->
+    <div class="row g-4">
+        <!-- 省区岗位排行 -->
+        <div class="col-md-5">
+            <div class="chart-box">
+                <div class="title">
+                    <i class="fas fa-ranking-star"></i>
+                    <span>各省区岗位数量排行</span>
+                </div>
+                <div id="provinceRankChart" style="height: 350px;"></div>
+            </div>
+        </div>
+        
+        <!-- 薪资Top10 -->
+        <div class="col-md-4">
+            <div class="chart-box">
+                <div class="title">
+                    <i class="fas fa-trophy"></i>
+                    <span>招聘薪资Top10排行</span>
+                </div>
+                <div style="max-height: 300px; overflow-y: auto;">
+                    <table class="data-table-dark">
+                        <thead>
+                            <tr>
+                                <th>排名</th>
+                                <th>岗位名称</th>
+                                <th>公司</th>
+                                <th>薪资(K)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for job in top_jobs %}
+                            <tr>
+                                <td><span class="badge bg-primary">{{ loop.index }}</span></td>
+                                <td>{{ job.title }}</td>
+                                <td>{{ job.company }}</td>
+                                <td class="salary-text">{{ job.salary_range }}</td>
+                            </tr>
+                            {% else %}
+                            {% for i in range(1, 11) %}
+                            <tr>
+                                <td><span class="badge bg-primary">{{ i }}</span></td>
+                                <td>岗位名称{{ i }}</td>
+                                <td>公司名称{{ i }}</td>
+                                <td class="salary-text">{{ 10 + i }}-{{ 20 + i }}K</td>
+                            </tr>
+                            {% endfor %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 岗位占比 -->
+        <div class="col-md-3">
+            <div class="chart-box">
+                <div class="title">
+                    <i class="fas fa-chart-pie"></i>
+                    <span>正常岗位/实习岗位占比</span>
+                </div>
+                <div class="pie-container">
+                    <div id="practicePieChart" style="width: 100%; height: 100%;"></div>
+                </div>
+                <div class="text-center mt-3">
+                    <span class="text-white me-4"><i class="fas fa-circle me-1" style="color:#00d4ff"></i> 正常岗位 {{ practice_ratio.normal }}%</span>
+                    <span class="text-white"><i class="fas fa-circle me-1" style="color:#7b2ff7"></i> 实习岗位 {{ practice_ratio.practice }}%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts/map/js/china.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 更新时间
+    function updateTime() {
+        const now = new Date();
+        const timeStr = now.toLocaleString('zh-CN', { 
+            year: 'numeric', 
+            month: '2-digit', 
+            day: '2-digit',
+            hour: '2-digit', 
+            minute: '2-digit', 
+            second: '2-digit',
+            hour12: false 
+        });
+        document.getElementById('currentTime').textContent = timeStr;
+    }
+    updateTime();
+    setInterval(updateTime, 1000);
+    
+    // 从后端获取数据
+    const industryData = {{ industry_data | tojson }};
+    const practiceRatio = {{ practice_ratio | tojson }};
+    const mapData = {{ map_data | tojson }};
+    
+    // 省区排行图 - 横向条形图带滚动
+    var provinceRankChart = echarts.init(document.getElementById('provinceRankChart'));
+    
+    // 数据排序（数量多的在前）
+    var provinces = {{ province_data.provinces | tojson }} || [];
+    var counts = {{ province_data.counts | tojson }} || [];
+    
+    // 组合并排序
+    var sortedData = [];
+    for (var i = 0; i < provinces.length; i++) {
+        sortedData.push({
+            name: provinces[i],
+            value: counts[i]
+        });
+    }
+    sortedData.sort(function(a, b) { return b.value - a.value; });
+    
+    // 分离回数组
+    var sortedProvinces = sortedData.map(function(d) { return d.name; });
+    var sortedCounts = sortedData.map(function(d) { return d.value; });
+    
+    provinceRankChart.setOption({
+        tooltip: { 
+            trigger: 'axis', 
+            axisPointer: { type: 'shadow' },
+            formatter: function(params) {
+                var data = params[0];
+                return data.name + '<br/>岗位数量: <span style="color:#00d4ff;font-weight:bold;">' + data.value + '</span> 个';
+            }
+        },
+        grid: { left: '3%', right: '10%', bottom: '3%', top: '3%', containLabel: true },
+        xAxis: { 
+            type: 'value',
+            axisLabel: { color: 'rgba(255,255,255,0.6)' }
+        },
+        yAxis: { 
+            type: 'category', 
+            data: sortedProvinces,
+            axisLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 11 },
+            inverse: true
+        },
+        dataZoom: [
+            {
+                type: 'inside',
+                yAxisIndex: 0,
+                filterMode: 'filter'
+            }
+        ],
+        series: [{
+            type: 'bar',
+            data: sortedCounts,
+            itemStyle: {
+                color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                    { offset: 0, color: '#00d4ff' },
+                    { offset: 0.5, color: '#7b2ff7' },
+                    { offset: 1, color: '#ff6b6b' }
+                ]),
+                borderRadius: [0, 4, 4, 0]
+            },
+            label: { show: true, position: 'right', color: '#fff', fontSize: 11 },
+            barWidth: '60%'
+        }]
+    });
+    
+    // 行业柱状图
+    var industryChart = echarts.init(document.getElementById('industryChart'));
+    industryChart.setOption({
+        tooltip: { trigger: 'axis' },
+        grid: { left: '3%', right: '3%', bottom: '3%', top: '3%', containLabel: true },
+        xAxis: { 
+            type: 'category', 
+            data: industryData.industries || ['加载中'],
+            axisLabel: { color: 'rgba(255,255,255,0.6)', rotate: 30, fontSize: 10 }
+        },
+        yAxis: { 
+            type: 'value', 
+            name: '数量',
+            nameLocation: 'start',
+            nameTextStyle: { color: '#00d4ff', fontSize: 11, padding: [0, 0, 0, -25] },
+            axisLabel: { color: 'rgba(255,255,255,0.6)' } 
+        },
+        series: [{
+            type: 'bar',
+            data: industryData.counts || [0],
+            itemStyle: { color: '#00d4ff' },
+            barWidth: '50%'
+        }]
+    });
+    
+    // 薪资折线图
+    var salaryLineChart = echarts.init(document.getElementById('salaryLineChart'));
+    salaryLineChart.setOption({
+        tooltip: { trigger: 'axis' },
+        grid: { left: '3%', right: '3%', bottom: '3%', top: '3%', containLabel: true },
+        xAxis: { 
+            type: 'category', 
+            data: industryData.industries || ['加载中'],
+            axisLabel: { color: 'rgba(255,255,255,0.6)', rotate: 30, fontSize: 10 }
+        },
+        yAxis: { 
+            type: 'value',
+            name: '薪资(K)',
+            nameLocation: 'start',
+            nameTextStyle: { color: '#7b2ff7', fontSize: 11, padding: [0, 0, 0, -30] },
+            axisLabel: { color: 'rgba(255,255,255,0.6)' } 
+        },
+        series: [{
+            type: 'line',
+            data: industryData.avg_salary || [0],
+            smooth: true,
+            lineStyle: { color: '#7b2ff7', width: 2 },
+            itemStyle: { color: '#7b2ff7' },
+            areaStyle: { color: 'rgba(123,47,247,0.2)' }
+        }]
+    });
+    
+    // 环形图
+    var practicePieChart = echarts.init(document.getElementById('practicePieChart'));
+    var totalJobs = {{ stats.total_jobs | tojson }} || 1;
+    var normalCount = Math.round((practiceRatio.normal || 0) / 100 * totalJobs);
+    var practiceCount = Math.round((practiceRatio.practice || 0) / 100 * totalJobs);
+    
+    practicePieChart.setOption({
+        tooltip: { 
+            trigger: 'item', 
+            formatter: function(params) {
+                return '<div style="font-size:14px;font-weight:bold;color:' + params.color + ';">' + params.name + '</div>' +
+                       '<div style="margin-top:5px;">占比: <span style="color:#00d4ff;font-weight:bold;">' + params.value + '%</span></div>' +
+                       '<div>岗位数量: <span style="color:#ff6b6b;font-weight:bold;font-size:15px;">' + (params.name === '正常岗位' ? normalCount : practiceCount) + '</span> 个</div>';
+            }
+        },
+        legend: { show: false },
+        series: [{
+            type: 'pie',
+            radius: ['45%', '70%'],
+            center: ['50%', '50%'],
+            avoidLabelOverlap: false,
+            itemStyle: { borderRadius: 5, borderColor: '#1a1a3e', borderWidth: 3 },
+            label: { show: false },
+            emphasis: { label: { show: true, fontSize: 18, fontWeight: 'bold', color: '#fff' } },
+            data: [
+                { value: practiceRatio.normal || 0, name: '正常岗位', itemStyle: { color: '#00d4ff' } },
+                { value: practiceRatio.practice || 0, name: '实习岗位', itemStyle: { color: '#7b2ff7' } }
+            ]
+        }]
+    });
+    
+    // 中国地图 - 填充省份颜色
+    var chinaMap = echarts.init(document.getElementById('chinaMap'));
+    
+    // mapData 已经是 {name: 省份名, value: 企业数量} 格式
+    // 获取最大值用于图例
+    var maxCount = 0;
+    if (mapData && mapData.length > 0) {
+        mapData.forEach(function(item) {
+            if (item.value > maxCount) {
+                maxCount = item.value;
+            }
+        });
+    }
+    maxCount = maxCount || 100;
+    
+    chinaMap.setOption({
+        tooltip: {
+            trigger: 'item',
+            backgroundColor: 'rgba(0, 20, 40, 0.95)',
+            borderColor: '#00d4ff',
+            borderWidth: 1,
+            textStyle: { color: '#fff' },
+            formatter: function(params) {
+                var value = params.value || 0;
+                return '<div style="font-size:14px;font-weight:bold;color:#00d4ff;">' + params.name + '</div>' +
+                       '<div style="margin-top:8px;">招聘企业: <span style="color:#ff6b6b;font-weight:bold;font-size:16px;">' + value + '</span> 家</div>';
+            }
+        },
+        visualMap: {
+            min: 0,
+            max: maxCount,
+            text: ['高', '低'],
+            textStyle: { color: '#fff' },
+            realtime: false,
+            calculable: true,
+            left: 'left',
+            bottom: '20',
+            inRange: {
+                color: ['#0a1929', '#00d4ff', '#7b2ff7', '#ff6b6b', '#ffea00']
+            },
+            controller: {
+                inRange: { color: ['#00d4ff', '#7b2ff7'] }
+            }
+        },
+        series: [{
+            name: '招聘分布',
+            type: 'map',
+            map: 'china',
+            roam: false,
+            label: {
+                show: false
+            },
+            itemStyle: {
+                areaColor: '#0a1929',
+                borderColor: 'rgba(0, 212, 255, 0.3)',
+                borderWidth: 1
+            },
+            emphasis: {
+                label: {
+                    show: true,
+                    color: '#fff'
+                },
+                itemStyle: {
+                    areaColor: 'rgba(0, 212, 255, 0.6)',
+                    borderColor: '#00d4ff',
+                    borderWidth: 2
+                }
+            },
+            data: mapData || []
+        }]
+    });
+    
+    // 地图点击事件 - 跳转到招聘市场并筛选该省份
+    chinaMap.on('click', function(params) {
+        if (params.name) {
+            // 跳转到招聘市场页面，并传递省份参数
+            window.location.href = '{{ url_for("dashboard.recruitment_market") }}?province=' + encodeURIComponent(params.name);
+        }
+    });
+    
+    // 自适应大小
+    window.addEventListener('resize', function() {
+        provinceRankChart.resize();
+        industryChart.resize();
+        salaryLineChart.resize();
+        practicePieChart.resize();
+        chinaMap.resize();
+    });
+});
+</script>
+{% endblock %}

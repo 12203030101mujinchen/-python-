@@ -1,0 +1,672 @@
+{% extends "base.html" %}
+
+{% block title %}趋势预测 - 就业市场分析看板{% endblock %}
+
+{% block page_title %}招聘市场人才需求预测{% endblock %}
+
+{% block content %}
+<style>
+    .trend-container {
+        background: rgba(20, 20, 50, 0.95);
+        border-radius: 15px;
+        padding: 30px;
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        min-height: calc(100vh - 150px);
+    }
+    
+    .section-title {
+        color: #00d4ff;
+        font-size: 1.3rem;
+        font-weight: bold;
+        margin-bottom: 25px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid rgba(0, 212, 255, 0.3);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .model-tag {
+        font-size: 0.75rem;
+        color: rgba(255, 255, 255, 0.5);
+        font-weight: normal;
+        margin-left: 10px;
+    }
+    
+    .prediction-form {
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 12px;
+        padding: 25px;
+        border: 1px solid rgba(0, 212, 255, 0.15);
+        margin-bottom: 30px;
+    }
+    
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 25px;
+    }
+    
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    
+    .form-label {
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 0.95rem;
+        font-weight: 500;
+    }
+    
+    .form-select {
+        padding: 12px 15px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 8px;
+        color: white;
+        font-size: 0.95rem;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    
+    .form-select:focus {
+        outline: none;
+        border-color: #00d4ff;
+        background: rgba(255, 255, 255, 0.15);
+        box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+    }
+    
+    .form-select option {
+        background: #1a1a3e;
+        color: white;
+    }
+    
+    .btn-predict {
+        width: 100%;
+        padding: 15px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        border-radius: 8px;
+        color: white;
+        font-size: 1.1rem;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+    }
+    
+    .btn-predict:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+    }
+    
+    .btn-predict:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+    }
+    
+    .result-section {
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 12px;
+        padding: 25px;
+        border: 1px solid rgba(0, 212, 255, 0.15);
+    }
+    
+    .result-title {
+        color: #fff;
+        font-size: 1.1rem;
+        font-weight: bold;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .chart-container {
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 25px;
+    }
+    
+    #trendChart {
+        width: 100%;
+        height: 400px;
+    }
+    
+    .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        margin-top: 20px;
+    }
+    
+    .metric-card {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        transition: all 0.3s;
+    }
+    
+    .metric-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+    }
+    
+    .metric-card.growth {
+        border-left: 4px solid #2ecc71;
+    }
+    
+    .metric-card.demand {
+        border-left: 4px solid #3498db;
+    }
+    
+    .metric-card.competition {
+        border-left: 4px solid #e74c3c;
+    }
+    
+    .metric-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 12px;
+        font-size: 1.2rem;
+    }
+    
+    .metric-card.growth .metric-icon {
+        background: rgba(46, 204, 113, 0.2);
+        color: #2ecc71;
+    }
+    
+    .metric-card.demand .metric-icon {
+        background: rgba(52, 152, 219, 0.2);
+        color: #3498db;
+    }
+    
+    .metric-card.competition .metric-icon {
+        background: rgba(231, 76, 60, 0.2);
+        color: #e74c3c;
+    }
+    
+    .metric-label {
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 0.85rem;
+        margin-bottom: 8px;
+    }
+    
+    .metric-value {
+        font-size: 1.8rem;
+        font-weight: bold;
+    }
+    
+    .metric-card.growth .metric-value {
+        color: #2ecc71;
+    }
+    
+    .metric-card.demand .metric-value {
+        color: #3498db;
+    }
+    
+    .metric-card.competition .metric-value {
+        color: #e74c3c;
+    }
+    
+    .metric-unit {
+        font-size: 0.9rem;
+        margin-left: 4px;
+    }
+    
+    .no-result {
+        text-align: center;
+        padding: 60px 20px;
+        color: rgba(255, 255, 255, 0.5);
+    }
+    
+    .no-result i {
+        font-size: 4rem;
+        margin-bottom: 20px;
+        color: rgba(255, 255, 255, 0.3);
+    }
+    
+    .loading {
+        text-align: center;
+        padding: 60px 20px;
+        color: #00d4ff;
+    }
+    
+    .loading i {
+        font-size: 3rem;
+        animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+    
+    @media (max-width: 768px) {
+        .metrics-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        #trendChart {
+            height: 300px;
+        }
+    }
+</style>
+
+<div class="trend-container">
+    <h2 class="section-title">
+        <i class="fas fa-chart-line"></i>
+        招聘市场人才需求预测
+        <span class="model-tag">基于ARIMA时间序列模型</span>
+    </h2>
+    
+    <div class="prediction-form">
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">职位类别</label>
+                <select class="form-select" id="jobTypeSelect">
+                    <option value="">请选择职位类别</option>
+                    {% for job in job_types %}
+                    <option value="{{ job }}">{{ job }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">预测时长</label>
+                <select class="form-select" id="periodSelect">
+                    <option value="3">未来3个月</option>
+                    <option value="6" selected>未来6个月</option>
+                    <option value="9">未来9个月</option>
+                    <option value="12">未来12个月</option>
+                </select>
+            </div>
+        </div>
+        
+        <button class="btn-predict" id="predictBtn" onclick="doPredict()">
+            <i class="fas fa-chart-line"></i>
+            开始预测
+        </button>
+    </div>
+    
+    <div class="result-section" id="resultSection">
+        <div class="result-title">
+            <i class="fas fa-chart-area"></i>
+            预测结果
+        </div>
+        
+        <div class="no-result" id="noResult">
+            <i class="fas fa-chart-line"></i>
+            <p>请选择职位类别并点击"开始预测"按钮</p>
+        </div>
+        
+        <div class="loading" id="loadingSection" style="display: none;">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p style="margin-top: 15px;">正在分析数据并生成预测...</p>
+        </div>
+        
+        <div id="resultContent" style="display: none;">
+            <div class="chart-container">
+                <div id="trendChart"></div>
+            </div>
+            
+            <div class="metrics-grid">
+                <div class="metric-card growth">
+                    <div class="metric-icon">
+                        <i class="fas fa-arrow-trend-up"></i>
+                    </div>
+                    <div class="metric-label">增长预测指数</div>
+                    <div class="metric-value" id="growthIndex">-</div>
+                </div>
+                
+                <div class="metric-card demand">
+                    <div class="metric-icon">
+                        <i class="fas fa-briefcase"></i>
+                    </div>
+                    <div class="metric-label">需求量变化</div>
+                    <div class="metric-value" id="demandChange">-<span class="metric-unit">%</span></div>
+                </div>
+                
+                <div class="metric-card competition">
+                    <div class="metric-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="metric-label">竞争指数</div>
+                    <div class="metric-value" id="competitionIndex">-</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script>
+    let chart = null;
+    
+    function doPredict() {
+        const jobType = document.getElementById('jobTypeSelect').value;
+        const nMonths = document.getElementById('periodSelect').value;
+        
+        if (!jobType) {
+            alert('请选择职位类别');
+            return;
+        }
+        
+        const btn = document.getElementById('predictBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 预测中...';
+        
+        document.getElementById('noResult').style.display = 'none';
+        document.getElementById('loadingSection').style.display = 'block';
+        document.getElementById('resultContent').style.display = 'none';
+        
+        fetch('/prediction/api/trend/predict', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                job_type: jobType,
+                n_months: parseInt(nMonths)
+            })
+        })
+        .then(response => response.json())
+        .then(result => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-chart-line"></i> 开始预测';
+            
+            document.getElementById('loadingSection').style.display = 'none';
+            
+            if (result.success) {
+                // 调试信息
+                console.log('=== 完整返回数据 ===');
+                console.log('job_type:', result.job_type);
+                console.log('历史月份数量:', result.historical_data.months.length);
+                console.log('历史月份:', result.historical_data.months);
+                console.log('预测月份数量:', result.forecast_data.months.length);
+                console.log('预测月份:', result.forecast_data.months);
+                console.log('预测数据:', result.forecast_data.predicted);
+                
+                showResult(result);
+            } else {
+                document.getElementById('noResult').style.display = 'block';
+                document.getElementById('noResult').querySelector('p').textContent = result.error || '预测失败';
+            }
+        })
+        .catch(error => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-chart-line"></i> 开始预测';
+            
+            document.getElementById('loadingSection').style.display = 'none';
+            document.getElementById('noResult').style.display = 'block';
+            document.getElementById('noResult').querySelector('p').textContent = '请求失败: ' + error.message;
+        });
+    }
+    
+    function showResult(result) {
+        document.getElementById('resultContent').style.display = 'block';
+        
+        // 显示指标
+        const metrics = result.metrics;
+        const growthValue = metrics.growth_index;
+        document.getElementById('growthIndex').textContent = (growthValue >= 0 ? '+' : '') + growthValue + '%';
+        
+        const demandValue = metrics.demand_change;
+        document.getElementById('demandChange').innerHTML = (demandValue >= 0 ? '+' : '') + demandValue.toFixed(1) + '<span class="metric-unit">%</span>';
+        
+        document.getElementById('competitionIndex').textContent = metrics.competition_index;
+        
+        // 渲染图表
+        renderChart(result);
+    }
+    
+    function renderChart(result) {
+        const chartDom = document.getElementById('trendChart');
+        
+        if (chart == null) {
+            chart = echarts.init(chartDom);
+        }
+        
+        const historical = result.historical_data;
+        const forecast = result.forecast_data;
+        
+        // 历史数据长度
+        const histLength = historical.months.length;
+        // 预测数据长度
+        const forecastLength = forecast.months.length;
+        
+        // 合并所有月份 - 历史 + 预测，最多显示15个
+        const allMonthsRaw = [...historical.months, ...forecast.months];
+        const maxDisplay = 15;
+        const allMonths = allMonthsRaw.slice(0, maxDisplay);
+        
+        // 验证数据长度一致性
+        console.log('历史月份:', historical.months);
+        console.log('预测月份:', forecast.months);
+        console.log('历史数据:', historical.counts);
+        console.log('预测数据:', forecast.predicted);
+        
+        // 历史数据系列：直接使用历史数据，最多15个
+        const historicalData = [...historical.counts].slice(0, maxDisplay);
+        
+        // 计算实际显示的历史和预测数据数量
+        const actualHistLen = Math.min(histLength, maxDisplay);
+        const actualForecastLen = Math.max(0, Math.min(forecastLength, maxDisplay - actualHistLen));
+        
+        // 预测数据系列：使用 [x索引, y值] 格式的散点数据，只取在maxDisplay范围内的
+        const forecastData = forecast.predicted.slice(0, actualForecastLen).map((value, index) => [actualHistLen + index, value]);
+        
+        // 置信区间下限（散点格式）
+        const lowerBound = forecast.lower_bound.slice(0, actualForecastLen).map((value, index) => [actualHistLen + index, value]);
+        
+        // 置信区间上限（散点格式）
+        const upperBound = forecast.upper_bound.slice(0, actualForecastLen).map((value, index) => [actualHistLen + index, value]);
+        
+        // 分隔线位置（历史数据最后一个点的索引）
+        const splitLine = actualHistLen - 1;
+        
+        const option = {
+            tooltip: {
+                trigger: 'axis',
+                backgroundColor: 'rgba(20, 20, 50, 0.95)',
+                borderColor: 'rgba(0, 212, 255, 0.3)',
+                textStyle: {
+                    color: '#fff'
+                },
+                formatter: function(params) {
+                    let result = params[0].axisValue + '<br/>';
+                    params.forEach(param => {
+                        if (param.value !== null && param.value !== undefined) {
+                            result += param.marker + param.seriesName + ': ' + param.value + ' 条<br/>';
+                        }
+                    });
+                    return result;
+                }
+            },
+            legend: {
+                show: true,
+                type: 'scroll',
+                orient: 'horizontal',
+                bottom: 10,
+                textStyle: {
+                    color: 'rgba(255, 255, 255, 0.8)',
+                    fontSize: 12
+                },
+                inactiveColor: 'rgba(255, 255, 255, 0.25)',
+                itemWidth: 16,
+                itemHeight: 4,
+                itemGap: 12,
+                pageTextStyle: {
+                    color: 'rgba(255, 255, 255, 0.5)'
+                },
+                pageIconColor: '#00d4ff',
+                pageIconInactiveColor: 'rgba(255, 255, 255, 0.2)'
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '12%',
+                top: '15%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: allMonths,
+                boundaryGap: false,
+                axisLine: {
+                    lineStyle: {
+                        color: 'rgba(255, 255, 255, 0.2)'
+                    }
+                },
+                axisLabel: {
+                    color: 'rgba(255, 255, 255, 0.6)',
+                    interval: Math.floor(allMonths.length / 8),
+                    rotate: 30
+                }
+            },
+            yAxis: {
+                type: 'value',
+                name: '招聘数量（条）',
+                nameTextStyle: {
+                    color: 'rgba(255, 255, 255, 0.6)'
+                },
+                axisLine: {
+                    lineStyle: {
+                        color: 'rgba(255, 255, 255, 0.2)'
+                    }
+                },
+                axisLabel: {
+                    color: 'rgba(255, 255, 255, 0.6)'
+                },
+                splitLine: {
+                    lineStyle: {
+                        color: 'rgba(255, 255, 255, 0.1)'
+                    }
+                }
+            },
+            series: [
+                {
+                    name: '历史数据',
+                    type: 'line',
+                    data: historicalData,
+                    smooth: true,
+                    symbol: 'circle',
+                    symbolSize: 6,
+                    lineStyle: {
+                        color: '#4a9eff',
+                        width: 3
+                    },
+                    itemStyle: {
+                        color: '#4a9eff'
+                    },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(74, 158, 255, 0.3)' },
+                            { offset: 1, color: 'rgba(74, 158, 255, 0.05)' }
+                        ])
+                    },
+                    markLine: {
+                        silent: true,
+                        symbol: 'none',
+                        data: [{
+                            xAxis: splitLine,
+                            lineStyle: {
+                                color: 'rgba(255, 255, 255, 0.5)',
+                                type: 'dashed',
+                                width: 2
+                            },
+                            label: {
+                                formatter: '预测开始',
+                                color: 'rgba(255, 255, 255, 0.8)',
+                                position: 'end'
+                            }
+                        }]
+                    },
+                    selected: false
+                },
+                {
+                    name: '预测数据',
+                    type: 'scatter',
+                    data: forecastData,
+                    symbol: 'diamond',
+                    symbolSize: 10,
+                    itemStyle: {
+                        color: '#00d4ff'
+                    },
+                    z: 10,
+                    selected: false
+                },
+                {
+                    name: '预测连线',
+                    type: 'line',
+                    data: forecastData,
+                    smooth: true,
+                    symbol: 'none',
+                    lineStyle: {
+                        color: '#00d4ff',
+                        width: 3
+                    },
+                    z: 9,
+                    selected: false
+                },
+                {
+                    name: '置信区间',
+                    type: 'line',
+                    data: upperBound,
+                    smooth: true,
+                    symbol: 'none',
+                    lineStyle: {
+                        color: 'rgba(0, 212, 255, 0.3)',
+                        width: 1,
+                        type: 'dashed'
+                    },
+                    areaStyle: {
+                        color: 'transparent'
+                    },
+                    z: 8,
+                    selected: false
+                },
+                {
+                    name: '置信区间',
+                    type: 'line',
+                    data: lowerBound,
+                    smooth: true,
+                    symbol: 'none',
+                    lineStyle: {
+                        color: 'rgba(0, 212, 255, 0.3)',
+                        width: 1,
+                        type: 'dashed'
+                    },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(0, 212, 255, 0.15)' },
+                            { offset: 1, color: 'rgba(0, 212, 255, 0.05)' }
+                        ])
+                    },
+                    z: 8,
+                    selected: false
+                }
+            ]
+        };
+        
+        chart.setOption(option, true);
+        
+        // 响应式
+        window.addEventListener('resize', function() {
+            chart.resize();
+        });
+    }
+</script>
+{% endblock %}
